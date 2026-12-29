@@ -45,7 +45,7 @@ The stand-in for Open Library, in `api/internal/catalog/catalogtest`, gives answ
 
 Run the parts you aren't changing in Docker, and the one you are changing directly.
 
-**Web app,** with Node.js 24. Start the app with `./scripts/start.sh`, then:
+**Web app,** with Node.js 26. Start the app with `./scripts/start.sh`, then:
 
 ```
 cd web && npm ci && npm start

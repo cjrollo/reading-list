@@ -70,4 +70,4 @@ jobs:
       - name: Check Go packages
         run: docker run --rm -v "$PWD/api:/src" -w /src golang:1.27-alpine go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       - name: Check web packages
-        run: docker run --rm -v "$PWD/web:/src" -w /src node:24-alpine npm audit --omit=dev --audit-level=high
+        run: docker run --rm -v "$PWD/web:/src" -w /src node:26-alpine npm audit --omit=dev --audit-level=high
