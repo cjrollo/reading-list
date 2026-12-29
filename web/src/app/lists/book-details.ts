@@ -7,12 +7,13 @@ import {
   linkedSignal,
   output,
   afterNextRender,
+  signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { Book, Edition, Api, Entry, EntryChange, errorMessage, Status } from '../api/api';
 import { Cover } from '../shared/cover';
-import { editionLine, storeLinks } from '../shared/format';
+import { editionLine, siteName, storeLinks } from '../shared/format';
 import { Icon } from '../shared/icon';
 import { LabelEditor } from '../shared/label-editor';
 import { Library, STATUS_NAMES } from '../shared/library';
@@ -57,8 +58,19 @@ export class BookDetails {
   });
   protected readonly stores = computed(() => storeLinks(this.entry().book));
 
+  /** Other books from the same source that have no link yet. */
+  protected readonly unlinked = computed(() => {
+    const { id, recommendedBy } = this.entry();
+    if (!recommendedBy) return [];
+    return this.library
+      .entries()
+      .filter((e) => e.id !== id && e.recommendedBy === recommendedBy && !e.sourceLink);
+  });
+  protected readonly linking = signal(false);
+
   protected readonly statuses = Object.entries(STATUS_NAMES) as [Status, string][];
   protected readonly editionLine = editionLine;
+  protected readonly siteName = siteName;
   protected readonly bookFields: { name: TextField; label: string }[] = [
     { name: 'title', label: 'Title' },
     { name: 'subtitle', label: 'Subtitle' },
@@ -84,6 +96,24 @@ export class BookDetails {
     } catch (error) {
       if (id === this.id())
         this.state.set({ text: `Not saved. ${errorMessage(error)}`, failed: true });
+    }
+  }
+
+  protected async linkOthers() {
+    const id = this.id();
+    const { sourceLink } = this.entry();
+    const others = this.unlinked();
+    this.linking.set(true);
+    this.state.set({ text: 'Saving…', failed: false });
+    try {
+      for (const other of others) await this.library.update(other.id, { sourceLink });
+      if (id === this.id()) this.state.set({ text: 'Saved', failed: false });
+    } catch (error) {
+      // The button stays, with the number of books that are left.
+      if (id === this.id())
+        this.state.set({ text: `Not all saved. ${errorMessage(error)}`, failed: true });
+    } finally {
+      this.linking.set(false);
     }
   }
 

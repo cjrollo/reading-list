@@ -34,6 +34,16 @@
         >
         <input id="source" maxlength="500" [(ngModel)]="recommendedBy" />
       </div>
+      <div class="field">
+        <label for="source-link">Link to the source <span class="small">(optional)</span></label>
+        <input
+          id="source-link"
+          type="url"
+          maxlength="2000"
+          placeholder="https://"
+          [(ngModel)]="sourceLink"
+        />
+      </div>
     </div>
 
     <div aria-live="polite">

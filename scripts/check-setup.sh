@@ -36,6 +36,35 @@ os="$(uname -s)"
 arch="$(uname -m)"
 printf '%sReading list setup check%s (%s, %s)\n\n' "$BOLD" "$OFF" "$os" "$arch"
 
+# --- Homebrew --------------------------------------------------------------
+# Only suggested: the app runs without it. It is the easiest way to install the
+# rest on a Mac, and it picks the version for the Mac's processor.
+brew_ready=no
+if [ "$os" = Darwin ]; then
+  if [ "$arch" = arm64 ]; then brew_path=/opt/homebrew/bin/brew; else brew_path=/usr/local/bin/brew; fi
+  if [ -x "$brew_path" ] && brew_version="$("$brew_path" --version 2>/dev/null)"; then
+    brew_ready=yes
+    if [ "$(command -v brew)" = "$brew_path" ]; then
+      ok "$(printf '%s\n' "$brew_version" | sed -n 1p)"
+    else
+      advise "Homebrew is installed, but Terminal doesn't use it" \
+        "Run these one at a time, then open a new Terminal window:" \
+        "  echo 'eval \"\$($brew_path shellenv)\"' >> ~/.zprofile" \
+        "  eval \"\$($brew_path shellenv)\""
+    fi
+  else
+    if have brew; then
+      brew_problem="Homebrew is installed, but not the version for this Mac's processor ($arch): $(command -v brew)"
+    else
+      brew_problem="Homebrew is not installed. It is the easiest way to install and update the tools below."
+    fi
+    advise "$brew_problem" \
+      "Run these one at a time, then open a new Terminal window:" \
+      "  /bin/bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"" \
+      "  echo 'eval \"\$($brew_path shellenv)\"' >> ~/.zprofile"
+  fi
+fi
+
 # --- Git -------------------------------------------------------------------
 # On a Mac without Apple's tools, /usr/bin/git exists but only opens an
 # installer window, so ask xcode-select before running it.
@@ -61,11 +90,22 @@ elif [ "$os" = Darwin ]; then
     "Best option: Apple's command line tools, which include Git." \
     "Run: xcode-select --install"
 else
-  missing "Git is not installed" "Best option: your system's package manager, such as: sudo apt install git"
+  missing "Git is not installed" \
+    "Best option: your system's package manager. On Debian or Ubuntu:" \
+    "Run: sudo apt install git"
 fi
 
 # --- Docker ----------------------------------------------------------------
 docker_running=no
+if [ "$os" != Darwin ]; then
+  start_docker=("Run: sudo systemctl start docker")
+elif docker desktop version >/dev/null 2>&1; then
+  start_docker=("Run: docker desktop start" "Or, if that fails: open -a Docker")
+  update_docker="Run: docker desktop update"
+else
+  start_docker=("Run: open -a Docker" "Then wait until Docker Desktop says it is running.")
+  update_docker="Run: open -a Docker, then choose Settings, then Software updates."
+fi
 if have docker; then
   ok "$(docker --version)"
   if docker info >/dev/null 2>&1; then
@@ -73,51 +113,88 @@ if have docker; then
     ok "Docker is running"
   else
     missing "Docker is installed but not running" \
-      "Open Docker Desktop from Applications and wait until it says it is running."
+      "${start_docker[@]}"
   fi
   if docker compose version >/dev/null 2>&1; then
     ok "$(docker compose version)"
+  elif [ "$os" != Darwin ]; then
+    missing "Docker Compose is not available" \
+      "Run: sudo apt install docker-compose-plugin" \
+      "Other systems: https://docs.docker.com/compose/install/linux/"
   else
     missing "Docker Compose is not available" \
       "Best option: update Docker Desktop, which includes it." \
-      "In Docker Desktop, open Settings, then Software updates."
+      "$update_docker" \
+      "Or, if you installed it with Homebrew: brew upgrade --cask docker-desktop"
   fi
 elif [ "$os" = Darwin ] && [ -d /Applications/Docker.app ]; then
   missing "Docker Desktop is installed but hasn't finished setting up" \
-    "Open Docker Desktop from Applications and follow its first-run steps."
+    "Run: open -a Docker" \
+    "Follow its first-run steps, then open a new Terminal window."
 elif [ "$os" = Darwin ]; then
   if [ "$arch" = arm64 ]; then
-    chip="Mac with Apple silicon"
+    chip=arm64
   else
-    chip="Mac with Intel chip"
+    chip=amd64
   fi
-  if have brew; then
+  if [ "$brew_ready" = yes ]; then
     missing "Docker Desktop is not installed" \
-      "Best option, because you have Homebrew. Run: brew install --cask docker-desktop" \
-      "Or download it from https://docs.docker.com/desktop/setup/install/mac-install/" \
-      "and choose \"$chip\". Then open it once to finish the setup."
+      "Run: brew install --cask docker-desktop" \
+      "Then run: open -a Docker" \
+      "Follow its first-run steps, then open a new Terminal window."
   else
     missing "Docker Desktop is not installed" \
-      "Best option: https://docs.docker.com/desktop/setup/install/mac-install/" \
-      "Choose \"$chip\". Then open it once to finish the setup."
+      "Best option: install Homebrew, as shown above, and run this check again." \
+      "Or use Docker's own installer. Run these one at a time:" \
+      "  curl -L -o ~/Downloads/Docker.dmg https://desktop.docker.com/mac/main/$chip/Docker.dmg" \
+      "  sudo hdiutil attach ~/Downloads/Docker.dmg" \
+      "  sudo /Volumes/Docker/Docker.app/Contents/MacOS/install" \
+      "  sudo hdiutil detach /Volumes/Docker" \
+      "  open -a Docker" \
+      "Follow its first-run steps, then open a new Terminal window." \
+      "Without commands: https://docs.docker.com/desktop/setup/install/mac-install/"
   fi
 else
-  missing "Docker is not installed" "Best option: https://docs.docker.com/engine/install/"
+  missing "Docker is not installed" \
+    "Best option: Docker's install script. Run these one at a time:" \
+    "  curl -fsSL https://get.docker.com -o get-docker.sh" \
+    "  sudo sh get-docker.sh" \
+    "Other ways: https://docs.docker.com/engine/install/"
 fi
 
 # --- GitHub ----------------------------------------------------------------
-if have gh; then
+# A tool built for another processor is found, but can't run.
+gh_runs=no
+if gh --version >/dev/null 2>&1; then gh_runs=yes; fi
+if have gh && [ "$gh_runs" = no ] && [ "$os" = Darwin ]; then
+  missing "GitHub's command line tool is installed but can't run: $(command -v gh)" \
+    "It was probably built for another kind of processor than this Mac's ($arch)."
+  if [ "$brew_ready" = no ]; then fix "First install Homebrew, as shown above."; fi
+  fix "Install the right version. Run these one at a time:" \
+    "  eval \"\$($brew_path shellenv)\"" \
+    "  brew install gh" \
+    "  hash -r" \
+    "  gh auth login" \
+    "If it still can't run, this shows where the old copy is: which -a gh"
+elif [ "$gh_runs" = yes ]; then
   if gh auth status --hostname github.com >/dev/null 2>&1; then
     ok "Signed in to GitHub"
   else
     missing "GitHub's command line tool is installed but not signed in" "Run: gh auth login"
   fi
-elif have brew; then
+elif [ "$os" != Darwin ]; then
+  missing "GitHub's command line tool is not installed, so sending code to GitHub may fail" \
+    "On Debian or Ubuntu:" "Run: sudo apt install gh" "Then run: gh auth login" \
+    "Other systems: https://github.com/cli/cli/blob/trunk/docs/install_linux.md"
+elif [ "$brew_ready" = yes ]; then
   missing "GitHub's command line tool is not installed, so sending code to GitHub may fail" \
     "Run: brew install gh" "Then run: gh auth login"
 else
   missing "GitHub's command line tool is not installed, so sending code to GitHub may fail" \
-    "Best option: download it from https://cli.github.com" "Then run: gh auth login"
+    "Best option: install Homebrew, as shown above. Then run these one at a time:" \
+    "  brew install gh" \
+    "  gh auth login" \
+    "Without Homebrew: https://github.com/cli/cli/releases/latest"
 fi
 
 # --- Port ------------------------------------------------------------------
@@ -134,9 +211,16 @@ elif have lsof; then
   if [ -z "$user_of_port" ]; then
     ok "Port $port is free"
   else
-    missing "Port $port is already used by $user_of_port" \
-      "Best option: give the app another port. In the .env file, set WEB_PORT=8090" \
-      "If there is no .env file yet, run: cp .env.example .env"
+    new_port=8090
+    while [ "$new_port" = "$port" ] || lsof -nP -iTCP:"$new_port" -sTCP:LISTEN >/dev/null 2>&1; do
+      new_port=$((new_port + 1))
+      [ "$new_port" -lt 8190 ] || break
+    done
+    if [ "$os" = Darwin ]; then in_place="-i ''"; else in_place="-i"; fi
+    port_fix=("Best option: give the app another port. Run:")
+    [ -f .env ] || port_fix+=("  cp -n .env.example .env")
+    port_fix+=("  sed $in_place 's/^WEB_PORT=.*/WEB_PORT=$new_port/' .env")
+    missing "Port $port is already used by $user_of_port" "${port_fix[@]}"
   fi
 fi
 
@@ -146,16 +230,22 @@ if [ "$free_gb" -ge "$MIN_DISK_GB" ]; then
   ok "$free_gb GB of disk space is free"
 else
   missing "Only $free_gb GB of disk space is free, and the app needs about $MIN_DISK_GB GB to build" \
-    "Free up space in System Settings, under General, then Storage." \
-    "If you have used Docker before, this removes its unused build files: docker builder prune"
+    "If you have used Docker before, see what it takes up: docker system df" \
+    "Then remove its unused build files: docker builder prune" \
+    "On a Mac, also look in System Settings, under General, then Storage."
 fi
 
 # --- Optional settings -----------------------------------------------------
 if [ -n "$(env_setting GOOGLE_BOOKS_API_KEY)" ]; then
   ok "A Google Books key is set"
 else
+  if [ "$os" = Darwin ]; then open_page="open"; edit="open -e"; else open_page="xdg-open"; edit="nano"; fi
+  key_fix=("To get a key, run: $open_page https://console.cloud.google.com/apis/credentials")
+  [ -f .env ] || key_fix+=("To create the settings file, run: cp -n .env.example .env")
+  key_fix+=("To add the key after GOOGLE_BOOKS_API_KEY=, run: $edit .env"
+    "All the steps: docs/user-guide.md, under \"Add a Google Books key\"")
   advise "No Google Books key yet. The app works without it, with more gaps in book details." \
-    "Steps: docs/user-guide.md, under \"Add a Google Books key\""
+    "${key_fix[@]}"
 fi
 
 echo

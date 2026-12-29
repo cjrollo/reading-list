@@ -376,6 +376,7 @@ Facts about one edition of a book.
 | `rank` | integer or null | Yes | Position among the books to read, from 1. Null on the other lists. |
 | `rating` | integer or null | Yes |  |
 | `recommendedBy` | string | Yes |  |
+| `sourceLink` | string | Yes | The web page the recommendation came from, or empty. |
 | `status` | [Status](#status) | Yes |  |
 | `tags` | list of string | Yes |  |
 
@@ -389,6 +390,7 @@ Facts about one edition of a book.
 | `notes` | string | No |  |
 | `rating` | integer or null | No |  |
 | `recommendedBy` | string | No |  |
+| `sourceLink` | string | No | A web address. https:// is added when it is left out. |
 | `status` | [Status](#status) | No |  |
 | `tags` | list of string | No |  |
 
@@ -403,7 +405,7 @@ Facts about one edition of a book.
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `ignored` | list of string | Yes | Lines that didn't look like a book. |
-| `items` | list of object with `author` (string), `isbn` (string), `line` (integer), `notes` (string), `source` (string), `title` (string) | Yes |  |
+| `items` | list of object with `author` (string), `isbn` (string), `line` (integer), `link` (string), `notes` (string), `source` (string), `title` (string) | Yes |  |
 
 ### Label
 
@@ -432,6 +434,7 @@ Facts about one edition of a book.
 | `notes` | string | No |  |
 | `rating` | integer or null | No |  |
 | `recommendedBy` | string | No |  |
+| `sourceLink` | string | No | A web address. https:// is added when it is left out. |
 | `status` | [Status](#status) | No |  |
 | `tags` | list of string | No |  |
 

@@ -7,6 +7,11 @@ export const STATUS_NAMES: Record<Status, string> = {
   reading: 'Reading now',
   read: 'Read',
 };
+export const STATUS_PATHS: Record<Status, string> = {
+  to_read: '/to-read',
+  reading: '/reading',
+  read: '/read',
+};
 
 /** The user's books and labels, as the last answer from the API showed them. */
 @Service()

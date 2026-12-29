@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
 
-import type { components } from './schema';
+import type { components, paths } from './schema';
 
 type Schemas = components['schemas'];
 
@@ -16,6 +16,8 @@ export type Edition = Omit<Schemas['Edition'], 'book'> & { book: Book };
 export type Label = Schemas['Label'];
 export type LabelKind = 'genres' | 'tags';
 export type ImportPreview = Schemas['ImportPreview'];
+export type SourceName =
+  paths['/sources']['get']['responses'][200]['content']['application/json']['sources'][number];
 
 /** The web API. Every method matches one operation in api/openapi.yaml. */
 @Service()
@@ -42,6 +44,9 @@ export class Api {
   }
   editions(source: string, workId: string) {
     return this.get<{ editions: Edition[] }>('books/editions', { source, workId });
+  }
+  sources() {
+    return this.get<{ sources: SourceName[] }>('sources');
   }
   labels(kind: LabelKind) {
     return this.get<{ labels: Label[] }>(kind);

@@ -28,6 +28,7 @@ export class ImportList {
 
   protected readonly text = signal('');
   protected readonly source = signal('');
+  protected readonly link = signal('');
   protected readonly problem = signal('');
   protected readonly busy = signal(false);
   protected readonly rows = signal<Row[]>([]);
@@ -39,6 +40,9 @@ export class ImportList {
   protected readonly included = computed(() => this.rows().filter((r) => r.include).length);
   protected readonly missingSource = computed(() =>
     this.rows().some((r) => r.include && !r.item.source),
+  );
+  protected readonly missingLink = computed(() =>
+    this.rows().some((r) => r.include && !r.item.link),
   );
 
   /** Goes up when a review starts or ends, which stops lookups of an old one. */
@@ -130,7 +134,7 @@ export class ImportList {
     try {
       const chosen = this.rows().filter((r) => r.include);
       const { added, skipped } = await this.library.import(
-        chosen.map((r) => toEntry(r, this.source())),
+        chosen.map((r) => toEntry(r, this.source(), this.link())),
       );
       await this.router.navigate(['/to-read']);
       const books = added.length === 1 ? '1 book' : `${added.length} books`;

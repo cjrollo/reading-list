@@ -18,6 +18,7 @@ const entry = (
   rank,
   dateRead,
   recommendedBy: '',
+  sourceLink: '',
   rating: null,
   notes: '',
   genres: [],

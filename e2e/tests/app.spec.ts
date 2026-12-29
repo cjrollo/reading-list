@@ -55,12 +55,15 @@ test('add a book by title, choosing from matches with ISBNs', async ({ page }) =
   await expectNoSidewaysScrolling(page);
 
   await page.getByLabel('Source of the recommendation').fill('Sam');
+  await page.getByLabel('Link to the source').fill('sam.example/books');
   await page.getByRole('button', { name: 'Add The Left Hand of Darkness by Ursula K. Le Guin' }).click();
   await expect(page).toHaveURL(/to-read/);
   const book = page.locator('.book');
   await expect(book).toContainText('The Left Hand of Darkness');
   await expect(book).toContainText('Science Fiction');
   await expect(book).toContainText('From Sam');
+  await expect(book.getByRole('link', { name: 'Sam' })).toHaveAttribute('href', 'https://sam.example/books');
+  await expectNoAccessibilityProblems(page);
 
   // Looking it up again shows that it is already there.
   await page.goto('/add?title=the+left+hand+of+darkness');
@@ -182,6 +185,49 @@ test('a change that isn’t valid is explained and not saved', async ({ page, re
   await expect(page.getByText(/Not saved.*isn't a valid 13-digit ISBN/)).toBeVisible();
 });
 
+test('see which books lack details', async ({ page, request }) => {
+  await given(request, 'Piranesi');
+  await page.goto('/to-read');
+  await page.getByRole('link', { name: '1 book lacks some details' }).click();
+  await expect(page.getByText('1 of your 1 book lacks at least one detail')).toBeVisible();
+  await expect(page.getByText('Book sources in use: Open Library.')).toBeVisible();
+  await expect(page.locator('.match')).toContainText('publisher');
+  await expectNoAccessibilityProblems(page);
+  await expectNoSidewaysScrolling(page);
+
+  await page.getByRole('link', { name: 'Piranesi' }).click();
+  await page.getByText('Edit book details').click();
+  await page.getByLabel('Publisher').fill('Bloomsbury');
+  await page.getByLabel('Publisher').blur();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.goto('/missing');
+  await expect(page.locator('.match')).toContainText('Missing: ');
+  await expect(page.locator('.match')).not.toContainText('publisher');
+});
+
+test('tell only Amazon where a click comes from', async ({ page, context, request, baseURL }) => {
+  await given(request, 'Piranesi');
+  const referrers: Record<string, string | undefined> = {};
+  await context.route(/amazon|powells|thriftbooks/, async (route) => {
+    referrers[new URL(route.request().url()).hostname] = (await route.request().allHeaders())['referer'];
+    await route.fulfill({ contentType: 'text/html', body: '<title>Store</title>' });
+  });
+  await page.goto('/to-read');
+  await page.getByRole('link', { name: 'Piranesi' }).click();
+  for (const store of ['Amazon', 'Powell’s', 'ThriftBooks']) {
+    const opened = context.waitForEvent('page');
+    await page.getByRole('link', { name: store }).click();
+    const tab = await opened;
+    await expect(tab).toHaveTitle('Store');
+    await tab.close();
+  }
+  expect(referrers).toEqual({
+    'www.amazon.com': `${new URL(baseURL!).origin}/`,
+    'www.powells.com': undefined,
+    'www.thriftbooks.com': undefined,
+  });
+});
+
 test('import a CSV that Claude prepared', async ({ page, request }) => {
   await given(request, 'Piranesi');
   await request.post('/api/v1/entries', { data: { book: { title: 'Gaudy night', authors: ['Dorothy L. Sayers'] } } });
@@ -191,11 +237,11 @@ test('import a CSV that Claude prepared', async ({ page, request }) => {
     name: 'list.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from(
-      'title,author,isbn,source,notes\n' +
-        '"Thinking, Fast and Slow",Daniel Kahneman,,Reading list from XYZ,Dense\n' +
-        'Gaudy Night,Dorothy L. Sayers,,Reading list from XYZ,\n' +
-        'Power Broker,Someone Else,,Reading list from XYZ,\n' +
-        'A Zine Nobody Knows,,,Reading list from XYZ,\n',
+      'title,author,isbn,source,link,notes\n' +
+        '"Thinking, Fast and Slow",Daniel Kahneman,,Reading list from XYZ,https://xyz.example/list,Dense\n' +
+        'Gaudy Night,Dorothy L. Sayers,,Reading list from XYZ,,\n' +
+        'Power Broker,Someone Else,,Reading list from XYZ,,\n' +
+        'A Zine Nobody Knows,,,Reading list from XYZ,,\n',
     ),
   });
   await expect(page.getByText(/4 books found/)).toBeVisible({ timeout: 20_000 });
@@ -212,6 +258,20 @@ test('import a CSV that Claude prepared', async ({ page, request }) => {
   await page.getByRole('button', { name: /^Add \d books?$/ }).click();
   await expect(page.locator('.book', { hasText: 'Thinking' })).toContainText('From Reading list from XYZ');
   await expect(page.locator('.book', { hasText: 'Zine' })).toBeVisible();
+  const source = page.getByRole('link', { name: 'Reading list from XYZ' });
+  await expect(source).toHaveCount(1);
+  await expect(source).toHaveAttribute('href', 'https://xyz.example/list');
+
+  // The book that came without a link can get it from the one that has it.
+  await page.getByRole('link', { name: /^Thinking/ }).click();
+  await expectNoAccessibilityProblems(page);
+  const panel = page.locator('app-book-details');
+  expect(await panel.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  await page.getByRole('button', { name: 'Add this link to the 1 other book from this source' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Add this link/ })).toHaveCount(0);
+  await page.goto('/to-read');
+  await expect(source).toHaveCount(2);
 });
 
 test('import pasted text, naming the source', async ({ page }) => {
@@ -219,10 +279,12 @@ test('import pasted text, naming the source', async ({ page }) => {
   await page.getByLabel('Or paste the text').fill('My favourites!\n1. Piranesi by Susanna Clarke\n2. Pachinko – Min Jin Lee');
   await page.getByRole('button', { name: 'Find the books' }).click();
   await page.getByLabel('Where is this list from?').fill('Reading list from XYZ');
+  await page.getByLabel('Link to the list').fill('https://xyz.example/list');
   await expect(page.getByText('1 line left out')).toBeVisible();
   await page.getByRole('button', { name: 'Add 2 books' }).click({ timeout: 20_000 });
   await expect(titles(page)).toHaveText(['Piranesi', 'Pachinko']);
   await expect(page.locator('.book').first()).toContainText('From Reading list from XYZ');
+  await expect(page.getByRole('link', { name: 'Reading list from XYZ' })).toHaveCount(2);
 });
 
 test('manage tags', async ({ page, request }) => {

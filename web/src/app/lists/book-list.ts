@@ -6,8 +6,9 @@ import { Router, RouterLink } from '@angular/router';
 
 import { Entry, Status } from '../api/api';
 import { Cover } from '../shared/cover';
-import { longDate, plain, today } from '../shared/format';
+import { longDate, plain, siteName, today } from '../shared/format';
 import { Icon } from '../shared/icon';
+import { missingFrom } from '../missing/missing';
 import { Library, STATUS_NAMES } from '../shared/library';
 import { Notice } from '../shared/notice';
 import { BookDetails } from './book-details';
@@ -30,6 +31,7 @@ export class BookList {
 
   protected readonly names = STATUS_NAMES;
   protected readonly longDate = longDate;
+  protected readonly siteName = siteName;
 
   protected readonly text = signal('');
   protected readonly genre = signal('');
@@ -49,6 +51,10 @@ export class BookList {
           plain([e.book.title, ...e.book.authors, e.recommendedBy].join(' ')).includes(words)),
     );
   });
+  /** On all lists, since the page this leads to shows them all. */
+  protected readonly incomplete = computed(
+    () => this.library.entries().filter((e) => missingFrom(e).length).length,
+  );
   protected readonly open = computed(() =>
     this.library.entries().find((e) => e.id === this.book()),
   );
