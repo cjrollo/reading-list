@@ -22,6 +22,7 @@ Only `web` can be reached from outside Docker. The web app gets all its data thr
 | `web/src/app/shared/library.ts` | The web app's copy of the lists, which every page reads |
 | `web/src/app/lists`, `add`, `import`, `labels`, `missing` | One folder for each page |
 | `e2e` | Tests that use the whole app in a browser |
+| `scripts` | Starting, testing, and backups. `automatic-backups.sh` runs in its own container. |
 
 ## Test
 
@@ -114,7 +115,7 @@ This builds images for Intel and ARM processors and keeps them as private packag
 | "Checks" fails on GitHub at the generated files | Run `./scripts/generate.sh` and commit the result |
 | The web app fails its check for code style | Run `npm run format` in `web` |
 
-**Logs:** run `docker compose logs api`, or `web` or `db`. Add `--follow` to watch them. A book source that fails is logged as `book source failed`, with the source and the reason but never the key. For GitHub, open the failed run under [Actions](https://github.com/cjrollo/reading-list/actions).
+**Logs:** run `docker compose logs api`, or `web`, `db` or `backup`. Add `--follow` to watch them. A book source that fails is logged as `book source failed`, with the source and the reason but never the key. For GitHub, open the failed run under [Actions](https://github.com/cjrollo/reading-list/actions).
 
 **A clean start:** `docker compose down --volumes` also deletes every book on your lists. Run `./scripts/backup.sh` first.
 
@@ -123,4 +124,5 @@ This builds images for Intel and ARM processors and keeps them as private packag
 - Add a sign-in. Replace the `User` function in `api/cmd/server/main.go`, which today always answers with the one local user.
 - Add the app's host name to `server_name` in `web/nginx.conf`, which refuses names it doesn't know.
 - Serve it over HTTPS.
+- Replace the daily backups to a local folder with the provider's, or with storage elsewhere.
 - Set `POSTGRES_PASSWORD`, or use the provider's own database through `DATABASE_URL`.

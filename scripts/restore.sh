@@ -24,7 +24,7 @@ docker compose stop api
 # If restoring fails, the transaction is undone and the current lists stay.
 restored=yes
 docker compose exec -T db pg_restore -U reading_list -d reading_list --clean --if-exists --single-transaction < "$file" || restored=no
-docker compose up --detach --wait
+docker compose up --detach --wait api
 if [ "$restored" = no ]; then
   echo "The restore failed. Your lists are as they were." >&2
   exit 1

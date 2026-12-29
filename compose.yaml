@@ -39,5 +39,28 @@ services:
     depends_on:
       api: { condition: service_healthy }
 
+  # Saves the lists once a day: scripts/automatic-backups.sh
+  backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    init: true
+    entrypoint: ["sh", "/automatic-backups.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: reading_list
+      PGDATABASE: reading_list
+      PGPASSWORD: ${POSTGRES_PASSWORD:-reading-list-local}
+      BACKUP_KEEP: ${BACKUP_KEEP:-30}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ./scripts/automatic-backups.sh:/automatic-backups.sh:ro
+      - type: bind
+        source: ${BACKUP_FOLDER:-./backups}
+        target: /backups
+        bind: { create_host_path: true }
+    depends_on:
+      # Not before the tables exist, or the first backup would be empty.
+      api: { condition: service_healthy }
+
 volumes:
   data:

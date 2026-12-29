@@ -7,6 +7,12 @@ services:
     volumes: !override []
     tmpfs: /var/lib/postgresql
 
+  # Test data must never land among the real backups.
+  backup:
+    volumes: !override
+      - ./scripts/automatic-backups.sh:/automatic-backups.sh:ro
+    tmpfs: /backups
+
   sources:
     build: { context: api, target: fakesources }
 

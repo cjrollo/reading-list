@@ -10,3 +10,4 @@ Short notes on the main choices: what else was considered, and what would change
 | [4. Open Library first, others by key](04-book-sources.md) | December 29, 2026 |
 | [5. No AI inside the app](05-import-without-ai.md) | December 29, 2026 |
 | [6. One user now, many later](06-one-user-now.md) | December 29, 2026 |
+| [7. Daily backups to a folder on this computer](07-automatic-backups.md) | December 29, 2026 |

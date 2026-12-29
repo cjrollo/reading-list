@@ -52,7 +52,7 @@ Use this for a post or article that recommends several books.
 
 The file is a CSV with the columns `title,author,isbn,source,link,notes`, and only the title is required. An import can hold up to 200 books. The app looks up about one book a second.
 
-Pasted text works best with one book on each line, such as `1. Piranesi by Susanna Clarke`. Titles in the middle of a paragraph are found only when they are in quotation marks and followed by the author.
+Pasted text works best with one book on each line, such as `1. Piranesi by Susanna Clarke` or `January | Piranesi by Susanna Clarke | A man lives in an endless house`. In the second form, what follows the author goes into the book's notes. Titles in the middle of a paragraph are found only when they are in quotation marks and followed by the author.
 
 ## Settings
 
@@ -96,11 +96,25 @@ If another program uses port 8080, set `WEB_PORT` to another number, such as `80
 
 ## Backups
 
+While the app is running, it saves all your lists once a day to the `backups` folder. The files are named `automatic-` with the date and time, and the newest 30 are kept. `./scripts/start.sh` shows the latest one.
+
+**Keep them off this computer too,** because backups on the same disk are lost with it. In `.env`, add or change `BACKUP_FOLDER`. Give the full path of a folder that is copied elsewhere, such as one in iCloud Drive. Then run `./scripts/start.sh`:
+
+```
+BACKUP_FOLDER=/Users/you/Library/Mobile Documents/com~apple~CloudDocs/Reading list backups
+```
+
+To keep more or fewer, set `BACKUP_KEEP`, such as `BACKUP_KEEP=90`.
+
+### Back up now
+
 ```
 ./scripts/backup.sh
 ```
 
-This saves all your lists to a file in the `backups` folder. Copy it somewhere safe, because a backup on the same computer is lost with it.
+This saves to the `backups` folder in the app's folder. Do it before a change you may want to undo. These backups are never deleted for you.
+
+### Restore a backup
 
 ```
 ./scripts/restore.sh backups/<file>
@@ -124,6 +138,7 @@ cd ~/projects/reading-list
 | "Port is already allocated" or "address already in use" | Another program uses the app's port. [Use another port](#use-another-port); the setup check gives the command. |
 | "The book sources can't be reached right now" | Check your internet connection and try again. Open Library is sometimes down for a while. You can add the book as typed. |
 | "Something went wrong" | Run `docker compose logs api` in the app's folder to see the details |
+| "Automatic backups aren't working" | Run `docker compose logs backup`. Check that the folder in `BACKUP_FOLDER` exists and that you can save files there. |
 | A phone or tablet can't open the app | Check that it is on the same Wi-Fi and that you followed [all the steps](#use-the-app-on-a-phone-or-tablet-at-home). Your Mac's address can change, so look it up again. |
 
 **Never run `docker compose down --volumes`.** It deletes your books.
