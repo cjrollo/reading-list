@@ -1,5 +1,5 @@
 # The built files are the same for every processor, so build them only once.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS source
+FROM --platform=$BUILDPLATFORM node:26-alpine AS source
 WORKDIR /src
 ENV NG_CLI_ANALYTICS=false
 COPY package.json package-lock.json ./
