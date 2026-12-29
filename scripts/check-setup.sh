@@ -36,6 +36,35 @@ os="$(uname -s)"
 arch="$(uname -m)"
 printf '%sReading list setup check%s (%s, %s)\n\n' "$BOLD" "$OFF" "$os" "$arch"
 
+# --- Homebrew --------------------------------------------------------------
+# Only suggested: the app runs without it. It is the easiest way to install the
+# rest on a Mac, and it picks the version for the Mac's processor.
+brew_ready=no
+if [ "$os" = Darwin ]; then
+  if [ "$arch" = arm64 ]; then brew_path=/opt/homebrew/bin/brew; else brew_path=/usr/local/bin/brew; fi
+  if [ -x "$brew_path" ] && brew_version="$("$brew_path" --version 2>/dev/null)"; then
+    brew_ready=yes
+    if [ "$(command -v brew)" = "$brew_path" ]; then
+      ok "$(printf '%s\n' "$brew_version" | sed -n 1p)"
+    else
+      advise "Homebrew is installed, but Terminal doesn't use it" \
+        "Run these one at a time, then open a new Terminal window:" \
+        "  echo 'eval \"\$($brew_path shellenv)\"' >> ~/.zprofile" \
+        "  eval \"\$($brew_path shellenv)\""
+    fi
+  else
+    if have brew; then
+      brew_problem="Homebrew is installed, but not the version for this Mac's processor ($arch): $(command -v brew)"
+    else
+      brew_problem="Homebrew is not installed. It is the easiest way to install and update the tools below."
+    fi
+    advise "$brew_problem" \
+      "Run these one at a time, then open a new Terminal window:" \
+      "  /bin/bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"" \
+      "  echo 'eval \"\$($brew_path shellenv)\"' >> ~/.zprofile"
+  fi
+fi
+
 # --- Git -------------------------------------------------------------------
 # On a Mac without Apple's tools, /usr/bin/git exists but only opens an
 # installer window, so ask xcode-select before running it.
@@ -108,15 +137,15 @@ elif [ "$os" = Darwin ]; then
   else
     chip=amd64
   fi
-  if have brew; then
+  if [ "$brew_ready" = yes ]; then
     missing "Docker Desktop is not installed" \
-      "Best option, because you have Homebrew." \
       "Run: brew install --cask docker-desktop" \
       "Then run: open -a Docker" \
       "Follow its first-run steps, then open a new Terminal window."
   else
     missing "Docker Desktop is not installed" \
-      "Best option: Docker's own installer. Run these one at a time:" \
+      "Best option: install Homebrew, as shown above, and run this check again." \
+      "Or use Docker's own installer. Run these one at a time:" \
       "  curl -L -o ~/Downloads/Docker.dmg https://desktop.docker.com/mac/main/$chip/Docker.dmg" \
       "  sudo hdiutil attach ~/Downloads/Docker.dmg" \
       "  sudo /Volumes/Docker/Docker.app/Contents/MacOS/install" \
@@ -140,11 +169,7 @@ if gh --version >/dev/null 2>&1; then gh_runs=yes; fi
 if have gh && [ "$gh_runs" = no ] && [ "$os" = Darwin ]; then
   missing "GitHub's command line tool is installed but can't run: $(command -v gh)" \
     "It was probably built for another kind of processor than this Mac's ($arch)."
-  if [ "$arch" = arm64 ]; then brew_path=/opt/homebrew/bin/brew; else brew_path=/usr/local/bin/brew; fi
-  if [ ! -x "$brew_path" ]; then
-    fix "Install Homebrew for this Mac first:" \
-      "  /bin/bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""
-  fi
+  if [ "$brew_ready" = no ]; then fix "First install Homebrew, as shown above."; fi
   fix "Install the right version. Run these one at a time:" \
     "  eval \"\$($brew_path shellenv)\"" \
     "  brew install gh" \
@@ -161,14 +186,12 @@ elif [ "$os" != Darwin ]; then
   missing "GitHub's command line tool is not installed, so sending code to GitHub may fail" \
     "On Debian or Ubuntu:" "Run: sudo apt install gh" "Then run: gh auth login" \
     "Other systems: https://github.com/cli/cli/blob/trunk/docs/install_linux.md"
-elif have brew; then
+elif [ "$brew_ready" = yes ]; then
   missing "GitHub's command line tool is not installed, so sending code to GitHub may fail" \
     "Run: brew install gh" "Then run: gh auth login"
 else
   missing "GitHub's command line tool is not installed, so sending code to GitHub may fail" \
-    "Best option: Homebrew, which installs and updates tools like this one. Run these one at a time:" \
-    "  /bin/bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"" \
-    "  (then the commands that Homebrew shows under \"Next steps\")" \
+    "Best option: install Homebrew, as shown above. Then run these one at a time:" \
     "  brew install gh" \
     "  gh auth login" \
     "Without Homebrew: https://github.com/cli/cli/releases/latest"
