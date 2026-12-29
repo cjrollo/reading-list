@@ -1,0 +1,148 @@
+<section class="narrow">
+  <h1>Add a book</h1>
+  <form class="lookup" (submit)="find($event)">
+    <div class="field">
+      <label for="title">Title or ISBN</label>
+      <input id="title" name="title" maxlength="300" autocomplete="off" [(ngModel)]="typedTitle" />
+    </div>
+    <div class="field">
+      <label for="author">Author <span class="small">(optional)</span></label>
+      <input
+        id="author"
+        name="author"
+        maxlength="300"
+        autocomplete="off"
+        [(ngModel)]="typedAuthor"
+      />
+    </div>
+    <button class="main">Find</button>
+  </form>
+
+  @if (title()) {
+    <div class="lookup options">
+      <div class="field">
+        <label for="add-to">Add to</label>
+        <select id="add-to" [(ngModel)]="status">
+          @for (option of statuses; track option[0]) {
+            <option [value]="option[0]">{{ option[1] }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="source"
+          >Source of the recommendation <span class="small">(optional)</span></label
+        >
+        <input id="source" maxlength="500" [(ngModel)]="recommendedBy" />
+      </div>
+    </div>
+
+    <div aria-live="polite">
+      @if (search.isLoading()) {
+        <p class="empty">Looking for “{{ title() }}”…</p>
+      } @else if (search.error(); as error) {
+        <div class="empty">
+          <p>{{ errorMessage(error) }}</p>
+          <button (click)="search.reload()">Try again</button>
+        </div>
+      } @else if (search.hasValue()) {
+        @let matches = search.value().matches;
+        <p class="small">
+          @if (matches.length) {
+            {{ matches.length }} {{ matches.length === 1 ? 'match' : 'matches' }}. Pick the right
+            one.
+          } @else {
+            No book with that title was found. Check the spelling, or add it as typed below.
+          }
+        </p>
+        <ul class="matches">
+          @for (match of matches; track $index) {
+            <li class="match">
+              <app-cover [book]="match.book" />
+              <div class="facts">
+                <h2>{{ match.book.title }}</h2>
+                @if (match.book.subtitle) {
+                  <p>{{ match.book.subtitle }}</p>
+                }
+                <p>
+                  {{ match.book.authors.join(', ') || 'Author unknown' }}
+                  @if (match.book.firstPublished) {
+                    <span class="small">First published {{ match.book.firstPublished }}</span>
+                  }
+                </p>
+                <p class="small">
+                  <span class="isbn">ISBN {{ match.book.isbn13 || 'not known' }}</span>
+                  <span>{{ editionLine(match.book) }}</span>
+                </p>
+                @if (match.genres.length) {
+                  <ul class="chips">
+                    @for (name of match.genres; track name) {
+                      <li class="chip">{{ name }}</li>
+                    }
+                  </ul>
+                }
+                @if (expanded() === match) {
+                  @if (editions.isLoading()) {
+                    <p>Looking up editions…</p>
+                  } @else if (editions.error(); as error) {
+                    <p>{{ errorMessage(error) }}</p>
+                  } @else if (editions.hasValue()) {
+                    <ul class="editions">
+                      @for (
+                        edition of editions.value().editions;
+                        track edition.book.sourceEditionId
+                      ) {
+                        <li>
+                          <button [disabled]="adding()" (click)="addEdition(match, edition)">
+                            <strong>{{ edition.book.isbn13 }}</strong> {{ edition.book.title }}
+                            <span class="small">{{ editionLine(edition.book) }}</span>
+                          </button>
+                        </li>
+                      } @empty {
+                        <li>No other editions with an ISBN were found.</li>
+                      }
+                    </ul>
+                  }
+                }
+              </div>
+              <div class="actions">
+                @if (match.onList; as on) {
+                  <a [routerLink]="paths[on.status]" [queryParams]="{ book: on.id }"
+                    >On your {{ names[on.status] }} list</a
+                  >
+                } @else {
+                  <button
+                    class="main"
+                    [disabled]="adding()"
+                    [attr.aria-label]="
+                      'Add ' + match.book.title + ' by ' + match.book.authors.join(', ')
+                    "
+                    (click)="add(match)"
+                  >
+                    Add
+                  </button>
+                  @if (match.book.sourceWorkId && match.editionCount > 1) {
+                    <button
+                      class="quiet"
+                      [attr.aria-expanded]="expanded() === match"
+                      (click)="expanded.set(expanded() === match ? null : match)"
+                    >
+                      {{ match.editionCount }} editions
+                    </button>
+                  }
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    @if (!search.isLoading()) {
+      <p class="as-typed">
+        Not here?
+        <button [disabled]="adding() || !typedTitle().trim()" (click)="addAsTyped()">
+          Add “{{ typedTitle().trim() }}” as typed
+        </button>
+      </p>
+    }
+  }
+</section>

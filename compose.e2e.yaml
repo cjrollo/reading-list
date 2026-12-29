@@ -1,0 +1,37 @@
+# The whole app with a stand-in for Open Library and an empty database, plus a
+# browser that uses it. Added on top of compose.yaml by ./scripts/test.sh
+name: reading-list-e2e
+
+services:
+  db:
+    volumes: !override []
+    tmpfs: /var/lib/postgresql
+
+  sources:
+    build: { context: api, target: fakesources }
+
+  api:
+    environment:
+      OPEN_LIBRARY_URL: http://sources:8081
+      OPEN_LIBRARY_CONTACT_EMAIL: tests@example.com
+      GOOGLE_BOOKS_API_KEY: ""
+      ISBNDB_API_KEY: ""
+
+  web:
+    ports: !override []
+
+  e2e:
+    build: { context: e2e }
+    # Shares the web container's network, so that the browser sees localhost, as
+    # a user's browser does. Chrome insists on https for other names.
+    network_mode: service:web
+    environment:
+      BASE_URL: http://localhost:8080
+      CI: "true"
+    ipc: host
+    init: true
+    volumes:
+      - ./e2e/results:/e2e/results
+    depends_on:
+      web: { condition: service_healthy }
+      sources: { condition: service_started }

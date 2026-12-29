@@ -1,0 +1,152 @@
+<div class="with-panel" [class.panel-open]="open()">
+  <section aria-labelledby="list-heading">
+    <div class="list-top">
+      <h1 id="list-heading">{{ names[status()] }}</h1>
+      @if (all().length) {
+        <div class="filters">
+          <input
+            type="search"
+            aria-label="Search this list"
+            placeholder="Search this list"
+            [ngModel]="text()"
+            (ngModelChange)="text.set($event)"
+          />
+          @if (genresInUse().length) {
+            <select aria-label="Genre" [ngModel]="genre()" (ngModelChange)="genre.set($event)">
+              <option value="">All genres</option>
+              @for (name of genresInUse(); track name) {
+                <option [value]="name">{{ name }}</option>
+              }
+            </select>
+          }
+          @if (tagsInUse().length) {
+            <select aria-label="Tag" [ngModel]="tag()" (ngModelChange)="tag.set($event)">
+              <option value="">All tags</option>
+              @for (name of tagsInUse(); track name) {
+                <option [value]="name">{{ name }}</option>
+              }
+            </select>
+          }
+        </div>
+      }
+    </div>
+
+    @if (!all().length) {
+      <div class="empty">
+        @switch (status()) {
+          @case ('to_read') {
+            <p>
+              No books to read yet. Type a title in the box above, or
+              <a routerLink="/import">import a list</a>.
+            </p>
+          }
+          @case ('reading') {
+            <p>
+              You aren't reading anything right now. Choose “Start reading” on a book in
+              <a routerLink="/to-read">To read</a>.
+            </p>
+          }
+          @case ('read') {
+            <p>No finished books yet. Books move here when you enter the date you read them.</p>
+          }
+        }
+      </div>
+    } @else if (!shown().length) {
+      <div class="empty">
+        <p>No books match.</p>
+        <button (click)="clearFilters()">Show the whole list</button>
+      </div>
+    }
+
+    <ol
+      class="books"
+      cdkDropList
+      cdkDropListLockAxis="y"
+      [cdkDropListDisabled]="status() !== 'to_read'"
+      (cdkDropListDropped)="dropped($event)"
+    >
+      @for (entry of shown(); track entry.id; let i = $index, first = $first, last = $last) {
+        <li class="book" cdkDrag [class.selected]="entry.id === book()">
+          @if (status() === 'to_read') {
+            <span class="handle" cdkDragHandle title="Drag to change the order">
+              <app-icon name="grip" />
+            </span>
+            <span class="rank"><span class="hidden">Number </span>{{ entry.rank }}</span>
+          }
+          <app-cover [book]="entry.book" />
+          <div class="facts">
+            <h2>
+              <a [id]="'title-' + entry.id" [routerLink]="[]" [queryParams]="{ book: entry.id }">{{
+                entry.book.title
+              }}</a>
+            </h2>
+            <p>{{ entry.book.authors.join(', ') }}</p>
+            <p class="small">
+              @if (entry.dateRead; as date) {
+                <span>Read {{ longDate(date) }}</span>
+              }
+              @if (entry.rating; as rating) {
+                <span [attr.aria-label]="rating + ' out of 5'" role="img" class="stars">{{
+                  '★'.repeat(rating) + '☆'.repeat(5 - rating)
+                }}</span>
+              }
+              @if (entry.recommendedBy) {
+                <span>From {{ entry.recommendedBy }}</span>
+              }
+              @if (status() !== 'read' && entry.book.firstPublished) {
+                <span>{{ entry.book.firstPublished }}</span>
+              }
+            </p>
+            @if (entry.genres.length || entry.tags.length) {
+              <ul class="chips">
+                @for (name of entry.genres; track name) {
+                  <li class="chip">{{ name }}</li>
+                }
+                @for (name of entry.tags; track name) {
+                  <li class="chip tag">{{ name }}</li>
+                }
+              </ul>
+            }
+          </div>
+          <div class="actions">
+            @if (status() === 'to_read') {
+              <span class="moves">
+                <button
+                  title="Move to top"
+                  [attr.aria-label]="'Move ' + entry.book.title + ' to top'"
+                  [disabled]="entry.rank === 1"
+                  (click)="toTop(entry)"
+                >
+                  <app-icon name="top" />
+                </button>
+                <button
+                  title="Move up"
+                  [attr.aria-label]="'Move ' + entry.book.title + ' up'"
+                  [disabled]="first"
+                  (click)="step(entry, -1)"
+                >
+                  <app-icon name="up" />
+                </button>
+                <button
+                  title="Move down"
+                  [attr.aria-label]="'Move ' + entry.book.title + ' down'"
+                  [disabled]="last"
+                  (click)="step(entry, 1)"
+                >
+                  <app-icon name="down" />
+                </button>
+              </span>
+              <button (click)="start(entry)">Start reading</button>
+            } @else if (status() === 'reading') {
+              <button (click)="finish(entry)">Finished today</button>
+            }
+          </div>
+        </li>
+      }
+    </ol>
+  </section>
+
+  @if (open(); as entry) {
+    <app-book-details [entry]="entry" (closed)="close()" />
+  }
+</div>

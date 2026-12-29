@@ -1,0 +1,43 @@
+# Runs the whole app: ./scripts/start.sh
+name: reading-list
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: reading_list
+      POSTGRES_DB: reading_list
+      # The database can be reached only from the other containers here.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-reading-list-local}
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "reading_list"]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
+  api:
+    build: { context: api, target: app }
+    image: reading-list-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://reading_list:${POSTGRES_PASSWORD:-reading-list-local}@db:5432/reading_list?sslmode=disable
+      OPEN_LIBRARY_CONTACT_EMAIL: ${OPEN_LIBRARY_CONTACT_EMAIL:-}
+      GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
+      ISBNDB_API_KEY: ${ISBNDB_API_KEY:-}
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build: { context: web, target: app }
+    image: reading-list-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8080}:8080"
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  data:

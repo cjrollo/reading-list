@@ -1,0 +1,190 @@
+@let book = entry().book;
+<div class="panel-top">
+  <p class="save-state" [class.failed]="state().failed" aria-live="polite">{{ state().text }}</p>
+  <button class="icon" aria-label="Close details" (click)="closed.emit()">
+    <app-icon name="close" />
+  </button>
+</div>
+
+<div class="book-head">
+  <app-cover [book]="book" />
+  <div>
+    <h2 tabindex="-1">{{ book.title }}</h2>
+    @if (book.subtitle) {
+      <p>{{ book.subtitle }}</p>
+    }
+    <p>{{ book.authors.join(', ') }}</p>
+    <p class="small">
+      @if (book.firstPublished) {
+        First published {{ book.firstPublished }}
+      }
+    </p>
+    <p class="small">{{ editionLine(book) }}</p>
+    @if (book.isbn13) {
+      <p class="small isbn">ISBN {{ book.isbn13 }}</p>
+    }
+  </div>
+</div>
+
+<p class="stores">
+  <span>Find this book:</span>
+  @for (link of stores(); track link.store) {
+    <a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.store }}</a>
+  }
+</p>
+
+<fieldset class="segments">
+  <legend>List</legend>
+  @for (status of statuses; track status[0]) {
+    <label>
+      <input
+        type="radio"
+        name="status"
+        [value]="status[0]"
+        [checked]="entry().status === status[0]"
+        (change)="save({ status: status[0] })"
+      />
+      <span>{{ status[1] }}</span>
+    </label>
+  }
+</fieldset>
+
+<div class="pair">
+  <div class="field">
+    <label for="date-read">Date read</label>
+    <input
+      id="date-read"
+      type="date"
+      #date
+      [value]="entry().dateRead ?? ''"
+      (blur)="date.value !== (entry().dateRead ?? '') && save({ dateRead: date.value || null })"
+    />
+  </div>
+  <fieldset class="rating">
+    <legend>Rating</legend>
+    @for (n of [1, 2, 3, 4, 5]; track n) {
+      <button
+        [attr.aria-label]="n + ' out of 5'"
+        [attr.aria-pressed]="entry().rating === n"
+        [class.on]="n <= (entry().rating ?? 0)"
+        (click)="rate(n)"
+      >
+        ★
+      </button>
+    }
+  </fieldset>
+</div>
+
+<div class="field">
+  <label for="recommended-by">Source of the recommendation</label>
+  <input
+    id="recommended-by"
+    #from
+    maxlength="500"
+    list="recommenders"
+    [value]="entry().recommendedBy"
+    (change)="save({ recommendedBy: from.value })"
+  />
+  <datalist id="recommenders">
+    @for (name of library.recommenders(); track name) {
+      <option [value]="name"></option>
+    }
+  </datalist>
+</div>
+
+<app-label-editor
+  class="field"
+  heading="Genres"
+  placeholder="Add a genre"
+  [chosen]="entry().genres"
+  [known]="library.genres()"
+  (changed)="save({ genres: $event })"
+/>
+<app-label-editor
+  class="field"
+  heading="Tags"
+  placeholder="Add a tag"
+  [chosen]="entry().tags"
+  [known]="library.tags()"
+  (changed)="save({ tags: $event })"
+/>
+
+<div class="field">
+  <label for="notes">Notes</label>
+  <textarea
+    id="notes"
+    #notes
+    rows="4"
+    maxlength="20000"
+    [value]="entry().notes"
+    (change)="save({ notes: notes.value })"
+  ></textarea>
+</div>
+
+<details>
+  <summary>Edit book details</summary>
+  @if (book.sourceWorkId) {
+    @let list = editions();
+    @if (list === null) {
+      <button (click)="showEditions()">Choose another edition</button>
+    } @else if (list === 'loading') {
+      <p>Looking up editions…</p>
+    } @else {
+      <ul class="editions">
+        @for (edition of list; track edition.book.sourceEditionId) {
+          <li>
+            <button (click)="useEdition(edition)">
+              <strong>{{ edition.book.isbn13 }}</strong> {{ edition.book.title }}
+              <span class="small">{{ editionLine(edition.book) }}</span>
+            </button>
+          </li>
+        } @empty {
+          <li>No editions with an ISBN were found.</li>
+        }
+      </ul>
+    }
+  }
+  <div class="field">
+    <label for="authors">Authors, separated by semicolons</label>
+    <input
+      id="authors"
+      #authors
+      [value]="book.authors.join('; ')"
+      (change)="saveAuthors(authors.value)"
+    />
+  </div>
+  @for (field of bookFields; track field.name) {
+    <div class="field">
+      <label [for]="field.name">{{ field.label }}</label>
+      <input
+        [id]="field.name"
+        #text
+        maxlength="500"
+        [value]="book[field.name]"
+        (change)="saveText(field.name, text.value)"
+      />
+    </div>
+  }
+  <div class="field">
+    <label for="pages">Pages</label>
+    <input
+      id="pages"
+      type="number"
+      min="1"
+      max="100000"
+      #pages
+      [value]="book.pages ?? ''"
+      (change)="savePages(pages.value)"
+    />
+  </div>
+</details>
+
+<div class="remove">
+  @if (removing()) {
+    <p>Remove this book and your notes on it? This can't be undone.</p>
+    <button class="danger" (click)="remove()">Remove</button>
+    <button (click)="removing.set(false)">Keep</button>
+  } @else {
+    <button class="quiet" (click)="removing.set(true)">Remove from my lists</button>
+  }
+</div>

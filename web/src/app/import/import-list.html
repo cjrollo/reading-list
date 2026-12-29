@@ -1,0 +1,154 @@
+<section class="narrow">
+  <h1>Import a list</h1>
+  @if (!rows().length) {
+    <p>
+      Upload a file that Claude prepared from a post or picture, or paste the text of a post. You
+      can review every book before it is added.
+    </p>
+    <div class="field">
+      <label for="file">CSV or text file</label>
+      <input
+        id="file"
+        type="file"
+        accept=".csv,.txt,.md,text/csv,text/plain"
+        #file
+        [disabled]="busy()"
+        (change)="chooseFile(file)"
+      />
+    </div>
+    <form (submit)="pasted($event)">
+      <div class="field">
+        <label for="pasted">Or paste the text</label>
+        <textarea
+          id="pasted"
+          name="pasted"
+          rows="10"
+          placeholder="1. Piranesi by Susanna Clarke
+2. The Left Hand of Darkness by Ursula K. Le Guin"
+          [(ngModel)]="text"
+        ></textarea>
+      </div>
+      <button class="main" [disabled]="busy() || !text().trim()">Find the books</button>
+    </form>
+    <p class="failed" aria-live="polite">{{ problem() }}</p>
+  } @else {
+    <p aria-live="polite">
+      @if (looked() < rows().length) {
+        Looking up book {{ looked() + 1 }} of {{ rows().length }}…
+      } @else {
+        {{ rows().length }} {{ rows().length === 1 ? 'book' : 'books' }} found. Untick any you don't
+        want, and check the ones marked in yellow.
+      }
+    </p>
+    @if (missingSource()) {
+      <div class="field">
+        <label for="import-source">Where is this list from?</label>
+        <input
+          id="import-source"
+          maxlength="500"
+          placeholder="Reading list from XYZ"
+          list="import-sources"
+          [(ngModel)]="source"
+        />
+        <datalist id="import-sources">
+          @for (name of library.recommenders(); track name) {
+            <option [value]="name"></option>
+          }
+        </datalist>
+        <p class="small">This is saved as the source of the recommendation for each book.</p>
+      </div>
+    }
+
+    <ul class="matches">
+      @for (row of rows(); track $index; let i = $index) {
+        <li class="match" [class.off]="!row.include && row.state !== 'waiting'">
+          <input
+            type="checkbox"
+            [attr.aria-label]="'Add ' + row.item.title"
+            [disabled]="row.state === 'waiting' || alreadyListed(row)"
+            [checked]="row.include"
+            (change)="change(i, { include: !row.include })"
+          />
+          @let match = row.matches[row.chosen];
+          @if (match) {
+            <app-cover [book]="match.book" />
+          }
+          <div class="facts">
+            <h2>{{ match?.book?.title ?? row.item.title }}</h2>
+            <p>{{ match ? match.book.authors.join(', ') : row.item.author }}</p>
+            @if (match) {
+              <p class="small">
+                <span class="isbn">ISBN {{ match.book.isbn13 || 'not known' }}</span>
+                <span>{{ editionLine(match.book) }}</span>
+              </p>
+            }
+            @switch (row.state) {
+              @case ('waiting') {
+                <p class="small">Waiting to be looked up…</p>
+              }
+              @case ('nothing') {
+                <p class="check">No match was found. It will be added as typed.</p>
+              }
+              @case ('failed') {
+                <p class="check">
+                  This couldn't be looked up. Tick it to add it as typed, or
+                  <button (click)="lookUp(i)">try again</button>
+                </p>
+              }
+            }
+            @if (alreadyListed(row)) {
+              <p class="small">Already on your {{ names[match!.onList!.status] }} list</p>
+            } @else if (needsChecking(row)) {
+              <p class="check">
+                Is this right? The list says “{{ row.item.title }}”{{
+                  row.item.author ? ' by ' + row.item.author : ''
+                }}.
+              </p>
+            }
+            @if (row.matches.length) {
+              <div class="other">
+                <label class="small" [for]="'match-' + i">Match</label>
+                <select
+                  [id]="'match-' + i"
+                  [ngModel]="row.chosen"
+                  (ngModelChange)="choose(i, +$event)"
+                >
+                  @for (option of row.matches; track $index) {
+                    <option [value]="$index">
+                      {{ option.book.title }}, {{ option.book.authors.join(', ') }}
+                      {{ option.book.firstPublished }} ({{ option.book.isbn13 || 'no ISBN' }})
+                    </option>
+                  }
+                  <option [value]="-1">None of these; add it as typed</option>
+                </select>
+              </div>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+
+    @if (ignored().length) {
+      <details>
+        <summary>
+          {{ ignored().length }} {{ ignored().length === 1 ? 'line' : 'lines' }} left out
+        </summary>
+        <ul>
+          @for (line of ignored(); track $index) {
+            <li class="small">{{ line }}</li>
+          }
+        </ul>
+      </details>
+    }
+    <div class="bar">
+      <button
+        class="main"
+        [disabled]="busy() || !included() || looked() < rows().length"
+        (click)="addAll()"
+      >
+        Add {{ included() }} {{ included() === 1 ? 'book' : 'books' }}
+      </button>
+      <button (click)="startOver()">Start over</button>
+    </div>
+  }
+</section>

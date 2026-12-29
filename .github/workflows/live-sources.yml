@@ -1,0 +1,25 @@
+# Asks the real book sources once a week, to notice when one of them changes.
+name: Live book sources
+
+on:
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: >
+          docker run --rm -v "$PWD/api:/src" -w /src
+          -e LIVE_SOURCES=1 -e GOOGLE_BOOKS_API_KEY -e ISBNDB_API_KEY
+          golang:1.27-alpine go test -count=1 -v -run TestLiveSources ./internal/catalog
+        env:
+          # Optional repository secrets. A source without a key is left out.
+          GOOGLE_BOOKS_API_KEY: ${{ secrets.GOOGLE_BOOKS_API_KEY }}
+          ISBNDB_API_KEY: ${{ secrets.ISBNDB_API_KEY }}

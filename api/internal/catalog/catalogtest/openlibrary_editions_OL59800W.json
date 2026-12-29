@@ -1,0 +1,167 @@
+{
+ "entries": [
+  {
+   "key": "/books/OL62675099M",
+   "title": "The Left Hand of Darkness",
+   "publishers": [
+    "Weidenfield & Nicolson"
+   ],
+   "number_of_pages": 336,
+   "languages": [
+    {
+     "key": "/languages/eng"
+    }
+   ],
+   "publish_date": "2026",
+   "isbn_13": [
+    "9781399638319"
+   ],
+   "covers": [
+    15265232
+   ]
+  },
+  {
+   "key": "/books/OL12509193M",
+   "title": "La Main Gauche De La Nuit",
+   "publishers": [
+    "Editions Robert Laffont"
+   ],
+   "number_of_pages": 318,
+   "languages": [
+    {
+     "key": "/languages/fre"
+    }
+   ],
+   "publish_date": "1969",
+   "isbn_13": [
+    "9782266014632"
+   ],
+   "isbn_10": [
+    "2266014633"
+   ],
+   "covers": [
+    15286571
+   ]
+  },
+  {
+   "key": "/books/OL33036131M",
+   "title": "La main gauche de la nuit",
+   "publishers": [
+    "Laffont"
+   ],
+   "number_of_pages": 409,
+   "languages": [
+    {
+     "key": "/languages/fre"
+    }
+   ],
+   "isbn_13": [
+    "9782253021490"
+   ],
+   "isbn_10": [
+    "2253021490"
+   ],
+   "covers": [
+    11727865
+   ]
+  },
+  {
+   "key": "/books/OL58916236M",
+   "title": "the left hand of darkness",
+   "publishers": [
+    "ace books"
+   ],
+   "number_of_pages": 322,
+   "languages": [
+    {
+     "key": "/languages/eng"
+    }
+   ],
+   "publish_date": "1977"
+  },
+  {
+   "key": "/books/OL58688990M",
+   "title": "The Left Hand of Darkness",
+   "publishers": [
+    "Walker and Company New York"
+   ],
+   "number_of_pages": 230,
+   "languages": [
+    {
+     "key": "/languages/eng"
+    }
+   ],
+   "publish_date": "1969",
+   "covers": [
+    14920821
+   ]
+  },
+  {
+   "key": "/books/OL32330389M",
+   "title": "La mano izquierda de la oscuridad",
+   "publishers": [
+    "MINOTAURO",
+    "Minotauro"
+   ],
+   "number_of_pages": 304,
+   "languages": [
+    {
+     "key": "/languages/spa"
+    }
+   ],
+   "publish_date": "2009",
+   "isbn_13": [
+    "9788445077542"
+   ],
+   "isbn_10": [
+    "8445077546"
+   ],
+   "covers": [
+    10952947
+   ]
+  },
+  {
+   "key": "/books/OL7525849M",
+   "title": "The Left Hand of Darkness",
+   "publishers": [
+    "Ace"
+   ],
+   "number_of_pages": 304,
+   "languages": [
+    {
+     "key": "/languages/eng"
+    }
+   ],
+   "publish_date": "March 15, 1987",
+   "isbn_13": [
+    "9780441478125"
+   ],
+   "isbn_10": [
+    "0441478123"
+   ],
+   "covers": [
+    284550
+   ]
+  },
+  {
+   "key": "/books/OL22321531M",
+   "title": "The  left hand of darkness",
+   "publishers": [
+    "Macdonald & Co"
+   ],
+   "number_of_pages": 286,
+   "languages": [
+    {
+     "key": "/languages/eng"
+    }
+   ],
+   "publish_date": "1969",
+   "isbn_10": [
+    "0356029476"
+   ],
+   "covers": [
+    10290192
+   ]
+  }
+ ]
+}
