@@ -229,6 +229,26 @@ func pickISBNs(raw []string) (isbn13, isbn10 string) {
 	return isbn13, isbn10
 }
 
+// preferISBN puts the forms of the wanted ISBN first, if the edition has it.
+func preferISBN(raw []string, wanted string) []string {
+	var same, others []string
+	for _, r := range raw {
+		if n := library.NormalizeISBN(r); n != "" && isbn13(n) == isbn13(wanted) {
+			same = append(same, r)
+		} else {
+			others = append(others, r)
+		}
+	}
+	return append(same, others...)
+}
+
+func isbn13(isbn string) string {
+	if len(isbn) == 10 {
+		return library.ISBN10To13(isbn)
+	}
+	return isbn
+}
+
 func first(list []string) string {
 	if len(list) == 0 {
 		return ""

@@ -230,3 +230,16 @@ func TestGenresFor(t *testing.T) {
 		}
 	}
 }
+
+func TestPreferISBN(t *testing.T) {
+	// One edition can carry the ISBNs of several bindings.
+	raw := []string{"9781399638319", "0441478123", "978-0-441-47812-5"}
+	for _, wanted := range []string{"9780441478125", "0441478123"} {
+		if a, b := pickISBNs(preferISBN(raw, wanted)); a != "9780441478125" || b != "0441478123" {
+			t.Errorf("asked for %s, got %s and %s", wanted, a, b)
+		}
+	}
+	if a, _ := pickISBNs(preferISBN(raw, "")); a != "9781399638319" {
+		t.Errorf("without a wanted ISBN, got %s", a)
+	}
+}

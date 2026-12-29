@@ -205,6 +205,27 @@ test('see which books lack details', async ({ page, request }) => {
   await expect(page.locator('.match')).not.toContainText('publisher');
 });
 
+test('look up missing details without changing what is there', async ({ page, request }) => {
+  await given(request, 'A book without an ISBN');
+  const book = { title: 'My own title', authors: ['Ursula K. Le Guin'], isbn13: '9780441478125' };
+  await request.post('/api/v1/entries', { data: { book, notes: 'Lent to Sam' } });
+  await page.goto('/missing');
+  await expect(page.getByText('1 book has no ISBN, so fill it in by hand.')).toBeVisible();
+  await page.getByRole('button', { name: 'Look up missing details' }).click();
+  await expect(page.getByText('Added details to 1 book.')).toBeVisible({ timeout: 20_000 });
+  await expectNoAccessibilityProblems(page);
+  await expectNoSidewaysScrolling(page);
+
+  await page.goto('/to-read');
+  const mine = page.locator('.book', { hasText: 'My own title' });
+  await expect(mine).toContainText('1969');
+  await expect(mine).toContainText('Science Fiction');
+  await mine.getByRole('link', { name: 'My own title' }).click();
+  await expect(page.getByLabel('Notes')).toHaveValue('Lent to Sam');
+  await page.getByText('Edit book details').click();
+  await expect(page.getByLabel('Publisher')).toHaveValue('Ace');
+});
+
 test('tell only Amazon where a click comes from', async ({ page, context, request, baseURL }) => {
   await given(request, 'Piranesi');
   const referrers: Record<string, string | undefined> = {};

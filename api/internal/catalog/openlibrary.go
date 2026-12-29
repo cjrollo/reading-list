@@ -59,7 +59,7 @@ const olFields = "key,title,subtitle,author_name,first_publish_year,cover_i,edit
 
 func (o *OpenLibrary) Search(ctx context.Context, q Query) ([]Match, error) {
 	if isbn := q.ISBN(); isbn != "" {
-		return o.search(ctx, "isbn:"+isbn)
+		return o.search(ctx, "isbn:"+isbn, isbn)
 	}
 	words := solrWords(q.Title)
 	if words == "" {
@@ -72,7 +72,7 @@ func (o *OpenLibrary) Search(ctx context.Context, q Query) ([]Match, error) {
 	// Asking for any ISBN makes Open Library show an edition that has one. Old
 	// books may have none, so without results, ask again without it.
 	for _, narrowing := range []string{" isbn:*", ""} {
-		matches, err := o.search(ctx, query+narrowing)
+		matches, err := o.search(ctx, query+narrowing, "")
 		if err != nil || len(matches) > 0 {
 			return matches, err
 		}
@@ -80,7 +80,9 @@ func (o *OpenLibrary) Search(ctx context.Context, q Query) ([]Match, error) {
 	return nil, nil
 }
 
-func (o *OpenLibrary) search(ctx context.Context, query string) ([]Match, error) {
+// search takes the ISBN that was asked for, if any, because an edition can have
+// several and the answer must show that one.
+func (o *OpenLibrary) search(ctx context.Context, query, isbn string) ([]Match, error) {
 	var res olSearch
 	params := url.Values{"q": {query}, "limit": {"10"}, "lang": {"en"}, "fields": {olFields}}
 	if err := o.client.get(ctx, o.base+"/search.json?"+params.Encode(), &res); err != nil {
@@ -100,7 +102,7 @@ func (o *OpenLibrary) search(ctx context.Context, query string) ([]Match, error)
 			e := d.Editions.Docs[0]
 			b.SourceEditionID = strings.TrimPrefix(e.Key, "/books/")
 			b.Publisher, b.EditionPublished = first(e.Publisher), first(e.PublishDate)
-			b.ISBN13, b.ISBN10 = pickISBNs(e.ISBN)
+			b.ISBN13, b.ISBN10 = pickISBNs(preferISBN(e.ISBN, isbn))
 			if e.CoverID > 0 {
 				cover = e.CoverID
 			}
