@@ -141,7 +141,9 @@ var (
 	byline = regexp.MustCompile(`(?i)^[,.]?\s*(?:\(\d{4}\)\s*)?(?:by|—|–|-)\s+(.+)$`)
 	dash   = regexp.MustCompile(`\s+[—–-]\s+|\s*—\s*`)
 	aYear  = regexp.MustCompile(`\s*\(\d{4}\)\s*$`)
-	marks  = regexp.MustCompile(`[*_]{1,3}`) // Markdown bold and italics
+	// What a list puts before a title in "January | Title by Author | About it".
+	label = regexp.MustCompile(`(?i)^(?:(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.?(?:\s+\d{1,4})?|(?:week|month|day|book|no\.?|#)\s*\d{1,3}|\d{1,2})$`)
+	marks = regexp.MustCompile(`[*_]{1,3}`) // Markdown bold and italics
 )
 
 func parseText(content string, res *Result) {
@@ -170,6 +172,11 @@ func parseLine(line string) []Item {
 	line = bullet.ReplaceAllString(line, "")
 	line = strings.TrimSpace(marks.ReplaceAllString(line, ""))
 
+	if strings.Contains(line, "|") {
+		if item, ok := parsePiped(line, listed); ok {
+			return []Item{item}
+		}
+	}
 	if items := quotedTitles(line, listed); len(items) > 0 {
 		return items
 	}
@@ -190,6 +197,39 @@ func parseLine(line string) []Item {
 		return []Item{{Title: title}}
 	}
 	return nil
+}
+
+// parsePiped reads "January | Title by Author | About it" and table rows such as
+// "| Title | Author |". What follows the author becomes the notes.
+func parsePiped(line string, listed bool) (Item, bool) {
+	listed = listed || strings.HasPrefix(line, "|")
+	var parts []string
+	for _, p := range strings.Split(line, "|") {
+		if p = strings.TrimSpace(p); p != "" {
+			parts = append(parts, p)
+		}
+	}
+	if len(parts) > 1 && label.MatchString(parts[0]) {
+		parts, listed = parts[1:], true
+	}
+	if len(parts) == 0 || heading(parts[0]) != "" { // a table's heading row
+		return Item{}, false
+	}
+	var item Item
+	rest := parts[1:]
+	if title, author, ok := splitBy(parts[0]); ok {
+		item = Item{Title: title, Author: author}
+	} else if len(rest) > 0 && leadingName(rest[0]) == rest[0] {
+		item = Item{Title: cleanTitle(parts[0]), Author: rest[0]}
+		rest = rest[1:]
+	} else {
+		item = Item{Title: cleanTitle(parts[0])}
+	}
+	if item.Title == "" || !looksLikeTitle(item.Title) && (!listed || item.Author == "") || !listed && (item.Author == "" || len(rest) == len(parts)-2) {
+		return Item{}, false // such as a page's menu: "Home | About Us"
+	}
+	item.Notes = strings.Join(rest, " | ")
+	return item, true
 }
 
 // quotedTitles finds “Title” by Author. A quoted phrase with no author counts

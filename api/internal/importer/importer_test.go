@@ -34,6 +34,15 @@ func TestParseLine(t *testing.T) {
 		{"The Power Broker by Robert Caro", []found{{"The Power Broker", "Robert Caro"}}},
 		{"I loved \"Station Eleven\" by Emily St. John Mandel, and “Severance” by Ling Ma.",
 			[]found{{"Station Eleven", "Emily St. John Mandel"}, {"Severance", "Ling Ma"}}},
+		// Lists and tables with bars
+		{"January | Thérèse Raquin by Émile Zola | A dark story, told by a friend", []found{{"Thérèse Raquin", "Émile Zola"}}},
+		{"* **April** | ***The Moon and Sixpence*** by W. Somerset Maugham | A stockbroker leaves.", []found{{"The Moon and Sixpence", "W. Somerset Maugham"}}},
+		{"| Kindred | Octavia E. Butler |", []found{{"Kindred", "Octavia E. Butler"}}},
+		{"Week 3 | Gaudy Night", []found{{"Gaudy Night", ""}}},
+		{"| 1984 | George Orwell |", []found{{"1984", "George Orwell"}}},
+		{"| Title | Author |", nil},
+		{"| --- | --- |", nil},
+		{"Home | About Us", nil},
 		// Not books
 		{"Here is what I read this summer:", nil},
 		{"I was moved by this more than I expected", nil},
@@ -63,6 +72,17 @@ func TestParseText(t *testing.T) {
 	}
 	if !reflect.DeepEqual(res.Ignored, []string{"Summer reading"}) {
 		t.Errorf("ignored: %q", res.Ignored)
+	}
+}
+
+func TestParseTextKeepsDescriptions(t *testing.T) {
+	res, err := Parse("", "May | Kindred by Octavia E. Butler | A woman is pulled back in time.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Item{{Line: 1, Title: "Kindred", Author: "Octavia E. Butler", Notes: "A woman is pulled back in time."}}
+	if !reflect.DeepEqual(res.Items, want) {
+		t.Errorf("got %+v; want %+v", res.Items, want)
 	}
 }
 
