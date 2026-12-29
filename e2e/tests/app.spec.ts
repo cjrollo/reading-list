@@ -185,6 +185,26 @@ test('a change that isn’t valid is explained and not saved', async ({ page, re
   await expect(page.getByText(/Not saved.*isn't a valid 13-digit ISBN/)).toBeVisible();
 });
 
+test('see which books lack details', async ({ page, request }) => {
+  await given(request, 'Piranesi');
+  await page.goto('/to-read');
+  await page.getByRole('link', { name: '1 book lacks some details' }).click();
+  await expect(page.getByText('1 of your 1 book lacks at least one detail')).toBeVisible();
+  await expect(page.getByText('Book sources in use: Open Library.')).toBeVisible();
+  await expect(page.locator('.match')).toContainText('publisher');
+  await expectNoAccessibilityProblems(page);
+  await expectNoSidewaysScrolling(page);
+
+  await page.getByRole('link', { name: 'Piranesi' }).click();
+  await page.getByText('Edit book details').click();
+  await page.getByLabel('Publisher').fill('Bloomsbury');
+  await page.getByLabel('Publisher').blur();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.goto('/missing');
+  await expect(page.locator('.match')).toContainText('Missing: ');
+  await expect(page.locator('.match')).not.toContainText('publisher');
+});
+
 test('tell only Amazon where a click comes from', async ({ page, context, request, baseURL }) => {
   await given(request, 'Piranesi');
   const referrers: Record<string, string | undefined> = {};

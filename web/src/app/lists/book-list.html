@@ -151,6 +151,13 @@
         </li>
       }
     </ol>
+    @if (incomplete(); as count) {
+      <p class="small">
+        <a routerLink="/missing"
+          >{{ count }} {{ count === 1 ? 'book lacks' : 'books lack' }} some details</a
+        >
+      </p>
+    }
   </section>
 
   @if (open(); as entry) {

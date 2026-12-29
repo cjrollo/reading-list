@@ -22,5 +22,10 @@ export const routes: Routes = [
     title: 'Genres and tags',
     loadComponent: () => import('./labels/labels').then((m) => m.Labels),
   },
+  {
+    path: 'missing',
+    title: 'Missing details',
+    loadComponent: () => import('./missing/missing-details').then((m) => m.MissingDetails),
+  },
   { path: '**', redirectTo: 'to-read' },
 ];

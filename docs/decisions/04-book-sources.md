@@ -14,4 +14,4 @@
 
 **Genres.** Sources give up to hundreds of loose subjects for a book. The app counts which of about 25 genres they point to and keeps at most three. This is a guess, and easy to correct.
 
-**What would change this:** too many books still missing details with Google Books on. That is when to try ISBNdb.
+**What would change this:** too many books still missing details with Google Books on, as the app's **Missing details** page shows. That is when to try ISBNdb.

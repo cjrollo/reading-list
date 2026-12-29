@@ -20,7 +20,7 @@ Only `web` can be reached from outside Docker. The web app gets all its data thr
 | `api/internal/importer` | Finding books in CSV files and pasted text |
 | `api/internal/httpapi` | HTTP and JSON |
 | `web/src/app/shared/library.ts` | The web app's copy of the lists, which every page reads |
-| `web/src/app/lists`, `add`, `import`, `labels` | One folder for each page |
+| `web/src/app/lists`, `add`, `import`, `labels`, `missing` | One folder for each page |
 | `e2e` | Tests that use the whole app in a browser |
 
 ## Test

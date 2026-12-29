@@ -28,6 +28,12 @@ A book with a link shows its source as a link on your lists. If other books from
 
 **Find this book** searches for it at Amazon, Powell's and ThriftBooks. The links search by title and author, so they show every edition.
 
+## See what is missing
+
+When some of your books lack an author, date, publisher, ISBN, cover or genre, a link under each list says how many. It opens **Missing details**, which lists those books and what each one lacks.
+
+Use it to judge whether your book sources are enough. If many books lack a publisher, ISBN or cover, [add a Google Books key](#add-a-google-books-key) first. Only consider ISBNdb, which is paid, if new books still lack them after that. Sources are asked when you add a book, so a new source doesn't fill in the books you already have.
+
 ## Genres and tags
 
 The app chooses genres for a new book from what the book sources say about it. Tags are your own. You can add or remove both on each book, and rename or delete them for all books under **Genres and tags**. If you rename a genre, new books keep landing in it.
