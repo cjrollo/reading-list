@@ -185,6 +185,29 @@ test('a change that isn’t valid is explained and not saved', async ({ page, re
   await expect(page.getByText(/Not saved.*isn't a valid 13-digit ISBN/)).toBeVisible();
 });
 
+test('tell only Amazon where a click comes from', async ({ page, context, request, baseURL }) => {
+  await given(request, 'Piranesi');
+  const referrers: Record<string, string | undefined> = {};
+  await context.route(/amazon|powells|thriftbooks/, async (route) => {
+    referrers[new URL(route.request().url()).hostname] = (await route.request().allHeaders())['referer'];
+    await route.fulfill({ contentType: 'text/html', body: '<title>Store</title>' });
+  });
+  await page.goto('/to-read');
+  await page.getByRole('link', { name: 'Piranesi' }).click();
+  for (const store of ['Amazon', 'Powell’s', 'ThriftBooks']) {
+    const opened = context.waitForEvent('page');
+    await page.getByRole('link', { name: store }).click();
+    const tab = await opened;
+    await expect(tab).toHaveTitle('Store');
+    await tab.close();
+  }
+  expect(referrers).toEqual({
+    'www.amazon.com': `${new URL(baseURL!).origin}/`,
+    'www.powells.com': undefined,
+    'www.thriftbooks.com': undefined,
+  });
+});
+
 test('import a CSV that Claude prepared', async ({ page, request }) => {
   await given(request, 'Piranesi');
   await request.post('/api/v1/entries', { data: { book: { title: 'Gaudy night', authors: ['Dorothy L. Sayers'] } } });

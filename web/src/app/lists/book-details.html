@@ -29,7 +29,15 @@
 <p class="stores">
   <span>Find this book:</span>
   @for (link of stores(); track link.store) {
-    <a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.store }}</a>
+    <!-- The app hides where a click comes from. Amazon seems to refuse such clicks, so it is
+    told this app's address, such as http://localhost:8080, but not the page. -->
+    @if (link.store === 'Amazon') {
+      <a [href]="link.url" target="_blank" rel="noopener" referrerpolicy="origin">{{
+        link.store
+      }}</a>
+    } @else {
+      <a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.store }}</a>
+    }
   }
 </p>
 
