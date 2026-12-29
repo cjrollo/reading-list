@@ -124,6 +124,7 @@ type Entry struct {
 	Status        Status    `json:"status"`
 	Rank          *int      `json:"rank"`
 	RecommendedBy string    `json:"recommendedBy"`
+	SourceLink    string    `json:"sourceLink"`
 	DateRead      *string   `json:"dateRead"`
 	Rating        *int      `json:"rating"`
 	Notes         string    `json:"notes"`
@@ -137,6 +138,7 @@ type NewEntry struct {
 	Book          Book     `json:"book"`
 	Status        Status   `json:"status"`
 	RecommendedBy string   `json:"recommendedBy"`
+	SourceLink    string   `json:"sourceLink"`
 	DateRead      *string  `json:"dateRead"`
 	Rating        *int     `json:"rating"`
 	Notes         string   `json:"notes"`
@@ -162,6 +164,7 @@ type EntryChange struct {
 	Book          *Book            `json:"book"`
 	Status        *Status          `json:"status"`
 	RecommendedBy *string          `json:"recommendedBy"`
+	SourceLink    *string          `json:"sourceLink"`
 	DateRead      Optional[string] `json:"dateRead"`
 	Rating        Optional[int]    `json:"rating"`
 	Notes         *string          `json:"notes"`

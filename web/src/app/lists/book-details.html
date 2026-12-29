@@ -92,6 +92,29 @@
   </datalist>
 </div>
 
+<div class="field">
+  <label for="source-link">Link to the source</label>
+  <input
+    id="source-link"
+    #link
+    type="url"
+    maxlength="2000"
+    placeholder="https://"
+    [value]="entry().sourceLink"
+    (change)="save({ sourceLink: link.value })"
+  />
+  @if (entry().sourceLink; as url) {
+    <p class="small open-link">
+      <a [href]="url" target="_blank" rel="noopener noreferrer">Open {{ siteName(url) }}</a>
+    </p>
+    @if (unlinked().length; as count) {
+      <button class="wraps" [disabled]="linking()" (click)="linkOthers()">
+        Add this link to the {{ count }} other {{ count === 1 ? 'book' : 'books' }} from this source
+      </button>
+    }
+  }
+</div>
+
 <app-label-editor
   class="field"
   heading="Genres"

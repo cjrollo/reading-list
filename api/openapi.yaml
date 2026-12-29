@@ -472,13 +472,14 @@ components:
     Entry:
       type: object
       additionalProperties: false
-      required: [id, book, status, rank, recommendedBy, dateRead, rating, notes, genres, tags, addedAt]
+      required: [id, book, status, rank, recommendedBy, sourceLink, dateRead, rating, notes, genres, tags, addedAt]
       properties:
         id: { type: string }
         book: { $ref: "#/components/schemas/Book" }
         status: { $ref: "#/components/schemas/Status" }
         rank: { type: integer, nullable: true, description: "Position among the books to read, from 1. Null on the other lists." }
         recommendedBy: { type: string }
+        sourceLink: { type: string, description: "The web page the recommendation came from, or empty." }
         dateRead: { type: string, format: date, nullable: true }
         rating: { type: integer, minimum: 1, maximum: 5, nullable: true }
         notes: { type: string }
@@ -493,6 +494,7 @@ components:
         book: { $ref: "#/components/schemas/Book" }
         status: { $ref: "#/components/schemas/Status" }
         recommendedBy: { type: string, maxLength: 500 }
+        sourceLink: { type: string, maxLength: 2000, description: "A web address. https:// is added when it is left out." }
         dateRead: { type: string, format: date, nullable: true }
         rating: { type: integer, minimum: 1, maximum: 5, nullable: true }
         notes: { type: string, maxLength: 20000 }
@@ -505,6 +507,7 @@ components:
         book: { $ref: "#/components/schemas/Book" }
         status: { $ref: "#/components/schemas/Status" }
         recommendedBy: { type: string, maxLength: 500 }
+        sourceLink: { type: string, maxLength: 2000, description: "A web address. https:// is added when it is left out." }
         dateRead: { type: string, format: date, nullable: true }
         rating: { type: integer, minimum: 1, maximum: 5, nullable: true }
         notes: { type: string, maxLength: 20000 }
@@ -525,13 +528,14 @@ components:
           type: array
           items:
             type: object
-            required: [line, title, author, isbn, source, notes]
+            required: [line, title, author, isbn, source, link, notes]
             properties:
               line: { type: integer }
               title: { type: string }
               author: { type: string }
               isbn: { type: string }
               source: { type: string }
+              link: { type: string }
               notes: { type: string }
         ignored:
           type: array

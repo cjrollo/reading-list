@@ -67,16 +67,16 @@ func TestParseText(t *testing.T) {
 }
 
 func TestParseCSV(t *testing.T) {
-	const file = "\ufeffTitle,Author,ISBN,Source,Notes\r\n" +
-		"\"Thinking, Fast and Slow\",Daniel Kahneman,978-0-374-27563-1,Reading list from XYZ,\"Dense, but \"\"worth it\"\"\"\r\n" +
-		"Piranesi,,123,,\r\n" +
-		",Nobody,,,\r\n"
+	const file = "\ufeffTitle,Author,ISBN,Source,Link,Notes\r\n" +
+		"\"Thinking, Fast and Slow\",Daniel Kahneman,978-0-374-27563-1,Reading list from XYZ,xyz.example/list,\"Dense, but \"\"worth it\"\"\"\r\n" +
+		"Piranesi,,123,,,\r\n" +
+		",Nobody,,,,\r\n"
 	res, err := Parse("list.csv", file)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []Item{
-		{Line: 2, Title: "Thinking, Fast and Slow", Author: "Daniel Kahneman", ISBN: "9780374275631", Source: "Reading list from XYZ", Notes: `Dense, but "worth it"`},
+		{Line: 2, Title: "Thinking, Fast and Slow", Author: "Daniel Kahneman", ISBN: "9780374275631", Source: "Reading list from XYZ", Link: "https://xyz.example/list", Notes: `Dense, but "worth it"`},
 		{Line: 3, Title: "Piranesi"}, // an ISBN with a wrong check digit is dropped
 	}
 	if !reflect.DeepEqual(res.Items, want) {
@@ -96,6 +96,7 @@ func TestParseRejects(t *testing.T) {
 		"no title column": {"a.csv", "name,writer\nDune,Frank Herbert"},
 		"empty CSV":       {"a.csv", ""},
 		"a picture":       {"a.txt", "\x89PNG\r\n\x1a\n\x00\x00"},
+		"a bad link":      {"a.csv", "title,link\nDune,javascript:alert(1)"},
 		"too many":        {"a.csv", "title\n" + strings.Repeat("Dune\n", MaxItems+1)},
 	} {
 		var inv *library.InvalidError

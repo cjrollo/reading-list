@@ -210,8 +210,8 @@ func TestSearchAndAdd(t *testing.T) {
 		t.Errorf("got %+v", m)
 	}
 	var e library.Entry
-	c.do("POST", "/entries", map[string]any{"book": m.Book, "genres": m.Genres, "recommendedBy": "Sam"}, 201, &e)
-	if e.Status != library.ToRead || *e.Rank != 1 || e.RecommendedBy != "Sam" || e.Book.Publisher != "Ace" {
+	c.do("POST", "/entries", map[string]any{"book": m.Book, "genres": m.Genres, "recommendedBy": "Sam", "sourceLink": "sam.example/books"}, 201, &e)
+	if e.Status != library.ToRead || *e.Rank != 1 || e.RecommendedBy != "Sam" || e.SourceLink != "https://sam.example/books" || e.Book.Publisher != "Ace" {
 		t.Errorf("got %+v", e)
 	}
 	c.do("GET", "/books/search?title=the+left+hand+of+darkness", nil, 200, &found)
@@ -219,6 +219,16 @@ func TestSearchAndAdd(t *testing.T) {
 		t.Errorf("the search doesn't show the book is on a list: %+v", o)
 	}
 	c.do("POST", "/entries", map[string]any{"book": m.Book}, 409, nil)
+
+	c.do("PATCH", "/entries/"+e.ID, `{"notes":"Good"}`, 200, &e)
+	if e.SourceLink != "https://sam.example/books" {
+		t.Errorf("changing the notes changed the link to %q", e.SourceLink)
+	}
+	c.do("PATCH", "/entries/"+e.ID, `{"sourceLink":"javascript:alert(1)"}`, 422, nil)
+	c.do("PATCH", "/entries/"+e.ID, `{"sourceLink":""}`, 200, &e)
+	if e.SourceLink != "" {
+		t.Errorf("the link wasn't removed: %q", e.SourceLink)
+	}
 
 	var editions struct{ Editions []catalog.Edition }
 	c.do("GET", "/books/editions?source=openlibrary&workId=OL59800W", nil, 200, &editions)
@@ -385,11 +395,11 @@ func TestImport(t *testing.T) {
 	c, _ := start(t)
 	c.add("Dune")
 	var preview struct {
-		Items   []struct{ Title, Author, Source string }
+		Items   []struct{ Title, Author, Source, Link string }
 		Ignored []string
 	}
-	c.do("POST", "/imports/preview", map[string]string{"filename": "list.csv", "content": "title,author,source\nPiranesi,Susanna Clarke,XYZ\n"}, 200, &preview)
-	if len(preview.Items) != 1 || preview.Items[0].Source != "XYZ" {
+	c.do("POST", "/imports/preview", map[string]string{"filename": "list.csv", "content": "title,author,source,link\nPiranesi,Susanna Clarke,XYZ,https://xyz.example\n"}, 200, &preview)
+	if len(preview.Items) != 1 || preview.Items[0].Source != "XYZ" || preview.Items[0].Link != "https://xyz.example" {
 		t.Errorf("got %+v", preview)
 	}
 	c.do("POST", "/imports/preview", `{"filename":"a.csv","content":"nothing"}`, 422, nil)
@@ -399,9 +409,9 @@ func TestImport(t *testing.T) {
 		Skipped []string
 	}
 	c.do("POST", "/imports", `{"entries":[
-		{"book":{"title":"Piranesi","authors":["Susanna Clarke"]},"recommendedBy":"XYZ"},
+		{"book":{"title":"Piranesi","authors":["Susanna Clarke"]},"recommendedBy":"XYZ","sourceLink":"https://xyz.example"},
 		{"book":{"title":"Dune"}}, {"book":{"title":"Emma"},"recommendedBy":"XYZ"}, {"book":{"title":"emma"}}]}`, 200, &res)
-	if len(res.Added) != 2 || res.Added[0].RecommendedBy != "XYZ" || !slices.Equal(res.Skipped, []string{"Dune", "emma"}) {
+	if len(res.Added) != 2 || res.Added[0].RecommendedBy != "XYZ" || res.Added[0].SourceLink != "https://xyz.example" || !slices.Equal(res.Skipped, []string{"Dune", "emma"}) {
 		t.Errorf("got %+v", res)
 	}
 	c.wantRanking("Dune", "Piranesi", "Emma")

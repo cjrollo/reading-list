@@ -6,7 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { Entry, Status } from '../api/api';
 import { Cover } from '../shared/cover';
-import { longDate, plain, today } from '../shared/format';
+import { longDate, plain, siteName, today } from '../shared/format';
 import { Icon } from '../shared/icon';
 import { Library, STATUS_NAMES } from '../shared/library';
 import { Notice } from '../shared/notice';
@@ -30,6 +30,7 @@ export class BookList {
 
   protected readonly names = STATUS_NAMES;
   protected readonly longDate = longDate;
+  protected readonly siteName = siteName;
 
   protected readonly text = signal('');
   protected readonly genre = signal('');

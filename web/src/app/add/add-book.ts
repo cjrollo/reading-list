@@ -43,6 +43,7 @@ export class AddBook {
   protected readonly typedAuthor = linkedSignal(() => this.author());
   protected readonly status = signal<Status>('to_read');
   protected readonly recommendedBy = signal('');
+  protected readonly sourceLink = signal('');
   protected readonly adding = signal(false);
 
   protected readonly search = resource({
@@ -91,6 +92,7 @@ export class AddBook {
         genres,
         status,
         recommendedBy: this.recommendedBy().trim(),
+        sourceLink: this.sourceLink().trim(),
       });
       await this.router.navigate([this.paths[status]]);
       this.notice.info(`${book.title} added to ${STATUS_NAMES[status]}.`, {

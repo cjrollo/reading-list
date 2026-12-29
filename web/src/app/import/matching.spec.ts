@@ -8,6 +8,7 @@ const item = (title: string, author = '', more: Partial<ImportItem> = {}): Impor
   author,
   isbn: '',
   source: '',
+  link: '',
   notes: '',
   ...more,
 });
@@ -48,17 +49,23 @@ describe('import matching', () => {
   it('adds a book nobody knows as it was typed', () => {
     const row = withMatches(newRow(item('A Zine', 'Someone', { notes: 'Lovely' })), []);
     expect(row.include).toBe(true);
-    expect(toEntry(row, ' XYZ ')).toMatchObject({
+    expect(toEntry(row, ' XYZ ', ' https://xyz.example ')).toMatchObject({
       book: { title: 'A Zine', authors: ['Someone'] },
       recommendedBy: 'XYZ',
+      sourceLink: 'https://xyz.example',
       notes: 'Lovely',
     });
   });
 
-  it('prefers the source written in the file', () => {
-    const row = withMatches(newRow(item('Emma', '', { source: 'Sam' })), [
-      match('Emma', 'Jane Austen'),
-    ]);
-    expect(toEntry(row, 'XYZ')).toMatchObject({ recommendedBy: 'Sam', genres: ['Fantasy'] });
+  it('prefers the source and link written in the file', () => {
+    const row = withMatches(
+      newRow(item('Emma', '', { source: 'Sam', link: 'https://sam.example' })),
+      [match('Emma', 'Jane Austen')],
+    );
+    expect(toEntry(row, 'XYZ', 'https://xyz.example')).toMatchObject({
+      recommendedBy: 'Sam',
+      sourceLink: 'https://sam.example',
+      genres: ['Fantasy'],
+    });
   });
 });

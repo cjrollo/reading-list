@@ -5,6 +5,7 @@ package importer
 import (
 	"encoding/csv"
 	"errors"
+	"fmt"
 	"io"
 	"regexp"
 	"slices"
@@ -25,6 +26,7 @@ type Item struct {
 	Author string `json:"author"`
 	ISBN   string `json:"isbn"`
 	Source string `json:"source"`
+	Link   string `json:"link"`
 	Notes  string `json:"notes"`
 }
 
@@ -66,6 +68,7 @@ var csvColumns = map[string]string{
 	"author": "author", "authors": "author",
 	"isbn": "isbn", "isbn13": "isbn", "isbn-13": "isbn",
 	"source": "source", "recommended by": "source",
+	"link": "link", "source link": "link", "url": "link",
 	"notes": "notes", "note": "notes",
 }
 
@@ -123,6 +126,11 @@ func parseCSV(content string, res *Result) error {
 			}
 			continue
 		}
+		link, err := library.CleanLink(field("link"))
+		if err != nil {
+			return invalid(fmt.Sprintf("Line %d of the file has a link that isn't a web address: %.80q.", line, field("link")))
+		}
+		item.Link = link
 		res.Items = append(res.Items, item)
 	}
 }

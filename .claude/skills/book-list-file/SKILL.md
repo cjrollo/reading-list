@@ -19,7 +19,7 @@ Turn a post, article, screenshot or photo that recommends books into a CSV file 
 A CSV file in UTF-8 whose first line is exactly:
 
 ```
-title,author,isbn,source,notes
+title,author,isbn,source,link,notes
 ```
 
 | Column | What to write |
@@ -28,6 +28,7 @@ title,author,isbn,source,notes
 | author | The author's full name. Separate several with "and". |
 | isbn | Only an ISBN that the post itself shows. |
 | source | The source from step 2, the same on every line. |
+| link | The web address of the post, if you were given it, the same on every line. Never guess it. |
 | notes | What the post says about the book, in one short sentence of your own. |
 
 Put quotation marks around a value that contains a comma, a quotation mark or a line break, and double any quotation mark inside it.
@@ -42,7 +43,7 @@ Put quotation marks around a value that contains a comma, a quotation mark or a 
 ## Example
 
 ```
-title,author,isbn,source,notes
-Piranesi,Susanna Clarke,,"Jane Doe's Substack, December 2026",A strange and tender mystery in an endless house.
-"Thinking, Fast and Slow",Daniel Kahneman,,"Jane Doe's Substack, December 2026",Explains why quick judgments go wrong.
+title,author,isbn,source,link,notes
+Piranesi,Susanna Clarke,,"Jane Doe's Substack, December 2026",https://janedoe.substack.com/p/best-books,A strange and tender mystery in an endless house.
+"Thinking, Fast and Slow",Daniel Kahneman,,"Jane Doe's Substack, December 2026",https://janedoe.substack.com/p/best-books,Explains why quick judgments go wrong.
 ```

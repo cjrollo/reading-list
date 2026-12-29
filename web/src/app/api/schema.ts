@@ -327,6 +327,8 @@ export interface components {
             /** @description Position among the books to read, from 1. Null on the other lists. */
             rank: number | null;
             recommendedBy: string;
+            /** @description The web page the recommendation came from, or empty. */
+            sourceLink: string;
             /** Format: date */
             dateRead: string | null;
             rating: number | null;
@@ -340,6 +342,8 @@ export interface components {
             book: components["schemas"]["Book"];
             status?: components["schemas"]["Status"];
             recommendedBy?: string;
+            /** @description A web address. https:// is added when it is left out. */
+            sourceLink?: string;
             /** Format: date */
             dateRead?: string | null;
             rating?: number | null;
@@ -351,6 +355,8 @@ export interface components {
             book?: components["schemas"]["Book"];
             status?: components["schemas"]["Status"];
             recommendedBy?: string;
+            /** @description A web address. https:// is added when it is left out. */
+            sourceLink?: string;
             /** Format: date */
             dateRead?: string | null;
             rating?: number | null;
@@ -371,6 +377,7 @@ export interface components {
                 author: string;
                 isbn: string;
                 source: string;
+                link: string;
                 notes: string;
             }[];
             /** @description Lines that didn't look like a book. */

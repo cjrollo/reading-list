@@ -60,7 +60,7 @@ export function alreadyListed(row: Row): boolean {
   return row.chosen >= 0 && !!row.matches[row.chosen]?.onList;
 }
 
-export function toEntry(row: Row, source: string): NewEntry {
+export function toEntry(row: Row, source: string, link: string): NewEntry {
   const match = row.matches[row.chosen];
   const { title, author, isbn, notes } = row.item;
   return {
@@ -71,6 +71,7 @@ export function toEntry(row: Row, source: string): NewEntry {
     },
     genres: match?.genres ?? [],
     recommendedBy: row.item.source || source.trim(),
+    sourceLink: row.item.link || link.trim(),
     notes,
   };
 }

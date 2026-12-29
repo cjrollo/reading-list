@@ -90,7 +90,14 @@
                   '★'.repeat(rating) + '☆'.repeat(5 - rating)
                 }}</span>
               }
-              @if (entry.recommendedBy) {
+              @if (entry.sourceLink) {
+                <span
+                  >From
+                  <a [href]="entry.sourceLink" target="_blank" rel="noopener noreferrer">{{
+                    entry.recommendedBy || siteName(entry.sourceLink)
+                  }}</a></span
+                >
+              } @else if (entry.recommendedBy) {
                 <span>From {{ entry.recommendedBy }}</span>
               }
               @if (status() !== 'read' && entry.book.firstPublished) {

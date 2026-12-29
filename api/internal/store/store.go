@@ -75,7 +75,7 @@ func (s *Store) EnsureUser(ctx context.Context, id, name string, genres []string
 }
 
 const selectEntries = `
-SELECT e.id, e.status, e.rank, e.recommended_by, to_char(e.date_read, 'YYYY-MM-DD'), e.rating, e.notes, e.added_at,
+SELECT e.id, e.status, e.rank, e.recommended_by, e.source_link, to_char(e.date_read, 'YYYY-MM-DD'), e.rating, e.notes, e.added_at,
        b.title, b.subtitle, b.authors, b.publisher, b.first_published, b.edition_published,
        b.isbn13, b.isbn10, b.pages, b.cover_url, b.source, b.source_work_id, b.source_edition_id,
        ARRAY(SELECT l.name FROM entry_labels el JOIN labels l ON l.id = el.label_id
@@ -88,7 +88,7 @@ WHERE e.user_id = $1`
 func scanEntry(row pgx.CollectableRow) (library.Entry, error) {
 	var e library.Entry
 	b := &e.Book
-	err := row.Scan(&e.ID, &e.Status, &e.Rank, &e.RecommendedBy, &e.DateRead, &e.Rating, &e.Notes, &e.AddedAt,
+	err := row.Scan(&e.ID, &e.Status, &e.Rank, &e.RecommendedBy, &e.SourceLink, &e.DateRead, &e.Rating, &e.Notes, &e.AddedAt,
 		&b.Title, &b.Subtitle, &b.Authors, &b.Publisher, &b.FirstPublished, &b.EditionPublished,
 		&b.ISBN13, &b.ISBN10, &b.Pages, &b.CoverURL, &b.Source, &b.SourceWorkID, &b.SourceEditionID,
 		&e.Genres, &e.Tags)
@@ -149,12 +149,12 @@ func (s *Store) AddEntries(ctx context.Context, userID string, entries []library
 			}
 			var id string
 			err = tx.QueryRow(ctx, `
-				INSERT INTO entries (user_id, book_id, status, rank, recommended_by, date_read, rating, notes, added_at, moved_at)
+				INSERT INTO entries (user_id, book_id, status, rank, recommended_by, date_read, rating, notes, source_link, added_at, moved_at)
 				VALUES ($1, $2, $3,
 					CASE WHEN $3 = 'to_read' THEN (SELECT coalesce(max(rank), 0) + 1 FROM entries WHERE user_id = $1) END,
-					$4, $5::text::date, $6, $7, clock_timestamp(), clock_timestamp())
+					$4, $5::text::date, $6, $7, $8, clock_timestamp(), clock_timestamp())
 				RETURNING id`,
-				userID, bookID, string(n.Status), n.RecommendedBy, n.DateRead, n.Rating, n.Notes).Scan(&id)
+				userID, bookID, string(n.Status), n.RecommendedBy, n.DateRead, n.Rating, n.Notes, n.SourceLink).Scan(&id)
 			if err != nil {
 				return err
 			}
@@ -192,13 +192,13 @@ func (s *Store) UpdateEntry(ctx context.Context, userID, entryID string, change 
 			}
 		}
 		_, err = tx.Exec(ctx, `
-			UPDATE entries SET recommended_by = $2, date_read = $3::text::date, rating = $4, notes = $5, status = $6,
+			UPDATE entries SET recommended_by = $2, date_read = $3::text::date, rating = $4, notes = $5, status = $6, source_link = $8,
 				rank = CASE WHEN $6 <> 'to_read' THEN NULL
 				            WHEN status = 'to_read' THEN rank
 				            ELSE (SELECT coalesce(max(rank), 0) + 1 FROM entries WHERE user_id = $7) END,
 				moved_at = CASE WHEN status = $6 THEN moved_at ELSE now() END
 			WHERE id = $1`,
-			e.ID, e.RecommendedBy, e.DateRead, e.Rating, e.Notes, string(e.Status), userID)
+			e.ID, e.RecommendedBy, e.DateRead, e.Rating, e.Notes, string(e.Status), userID, e.SourceLink)
 		if err != nil {
 			return err
 		}

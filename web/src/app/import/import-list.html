@@ -58,6 +58,18 @@
         <p class="small">This is saved as the source of the recommendation for each book.</p>
       </div>
     }
+    @if (missingLink()) {
+      <div class="field">
+        <label for="import-link">Link to the list <span class="small">(optional)</span></label>
+        <input
+          id="import-link"
+          type="url"
+          maxlength="2000"
+          placeholder="https://"
+          [(ngModel)]="link"
+        />
+      </div>
+    }
 
     <ul class="matches">
       @for (row of rows(); track $index; let i = $index) {

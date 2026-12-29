@@ -14,6 +14,9 @@ describe('format', () => {
   it('links to stores with the title and author', () => {
     const urls = storeLinks(emptyBook('Pride & Prejudice', 'Jane Austen')).map((l) => l.url);
     expect(urls).toHaveLength(3);
-    for (const url of urls) expect(url).toContain('Pride%20%26%20Prejudice%20Jane%20Austen');
+    expect(urls[0]).toBe('https://www.amazon.com/s?k=Pride+%26+Prejudice+Jane+Austen&i=stripbooks');
+    for (const url of urls.slice(1)) {
+      expect(url).toContain('Pride%20%26%20Prejudice%20Jane%20Austen');
+    }
   });
 });

@@ -104,12 +104,12 @@ func (n *NewEntry) clean() error {
 			n.Status = Read
 		}
 	}
-	e := Entry{Status: n.Status, RecommendedBy: n.RecommendedBy, DateRead: n.DateRead, Rating: n.Rating,
+	e := Entry{Status: n.Status, RecommendedBy: n.RecommendedBy, SourceLink: n.SourceLink, DateRead: n.DateRead, Rating: n.Rating,
 		Notes: n.Notes, Genres: n.Genres, Tags: n.Tags}
 	if err := e.clean(); err != nil {
 		return err
 	}
-	n.RecommendedBy, n.Notes, n.Genres, n.Tags = e.RecommendedBy, e.Notes, e.Genres, e.Tags
+	n.RecommendedBy, n.SourceLink, n.Notes, n.Genres, n.Tags = e.RecommendedBy, e.SourceLink, e.Notes, e.Genres, e.Tags
 	return nil
 }
 
@@ -133,6 +133,11 @@ func (e *Entry) clean() error {
 	if utf8.RuneCountInString(e.RecommendedBy) > maxShort {
 		return invalid("The source of a recommendation can be at most %d characters.", maxShort)
 	}
+	link, err := CleanLink(e.SourceLink)
+	if err != nil {
+		return err
+	}
+	e.SourceLink = link
 	if utf8.RuneCountInString(e.Notes) > maxNotes {
 		return invalid("Notes can be at most %d characters.", maxNotes)
 	}
@@ -167,6 +172,9 @@ func (c EntryChange) apply(e *Entry) (bookEdited bool, err error) {
 	}
 	if c.RecommendedBy != nil {
 		e.RecommendedBy = *c.RecommendedBy
+	}
+	if c.SourceLink != nil {
+		e.SourceLink = *c.SourceLink
 	}
 	if c.Rating.Set {
 		e.Rating = c.Rating.Value

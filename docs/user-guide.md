@@ -8,7 +8,7 @@ Type a title or an ISBN in the box at the top and choose **Find**. The app shows
 - **If there are too many matches,** fill in the author too.
 - **If the book isn't there,** choose **Add as typed** and fill in the details yourself.
 
-Before adding, you can also choose which list the book goes on and who recommended it.
+Before adding, you can also choose which list the book goes on who recommended it, and a link to the post or page it came from.
 
 ## Rank the books you want to read
 
@@ -22,7 +22,9 @@ When you filter the list, moving a book places it next to the books you can see.
 - **Finished today** moves it to **Read** with today's date.
 - Entering a **Date read** on any book also moves it to **Read**. Moving a book off that list clears the date.
 
-Choose a book's title to see and change everything about it: rating, notes, source of the recommendation, genres, tags and the book's own details. Each change is saved as soon as you leave the field.
+Choose a book's title to see and change everything about it: rating, notes, source of the recommendation and its link, genres, tags and the book's own details. Each change is saved as soon as you leave the field.
+
+A book with a link shows its source as a link on your lists. If other books from the same source have no link yet, the book's details offer to add it to all of them.
 
 **Find this book** searches for it at Amazon, Powell's and ThriftBooks. The links search by title and author, so they show every edition.
 
@@ -36,11 +38,11 @@ Use this for a post or article that recommends several books.
 
 1. Give Claude the post, or a screenshot of it, and ask for a book list file for your reading list app. The [instructions for Claude](../.claude/skills/book-list-file/SKILL.md) describe the file, so include them if Claude doesn't know them yet.
 2. Choose **Import a list** and upload the file. You can also paste the text of a post instead.
-3. If the file doesn't name its source, enter it, such as "Reading list from XYZ".
+3. If the file doesn't name its source, enter it, such as "Reading list from XYZ". You can also add a link to the post.
 4. Review the books. Ones marked in yellow need a look, and you can pick another match from the menu. Books already on your lists are left out.
 5. Choose **Add**. The books go to the bottom of **To read**.
 
-The file is a CSV with the columns `title,author,isbn,source,notes`, and only the title is required. An import can hold up to 200 books. The app looks up about one book a second.
+The file is a CSV with the columns `title,author,isbn,source,link,notes`, and only the title is required. An import can hold up to 200 books. The app looks up about one book a second.
 
 Pasted text works best with one book on each line, such as `1. Piranesi by Susanna Clarke`. Titles in the middle of a paragraph are found only when they are in quotation marks and followed by the author.
 
