@@ -134,7 +134,24 @@ else
 fi
 
 # --- GitHub ----------------------------------------------------------------
-if have gh; then
+# A tool built for another processor is found, but can't run.
+gh_runs=no
+if gh --version >/dev/null 2>&1; then gh_runs=yes; fi
+if have gh && [ "$gh_runs" = no ] && [ "$os" = Darwin ]; then
+  missing "GitHub's command line tool is installed but can't run: $(command -v gh)" \
+    "It was probably built for another kind of processor than this Mac's ($arch)."
+  if [ "$arch" = arm64 ]; then brew_path=/opt/homebrew/bin/brew; else brew_path=/usr/local/bin/brew; fi
+  if [ ! -x "$brew_path" ]; then
+    fix "Install Homebrew for this Mac first:" \
+      "  /bin/bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""
+  fi
+  fix "Install the right version. Run these one at a time:" \
+    "  eval \"\$($brew_path shellenv)\"" \
+    "  brew install gh" \
+    "  hash -r" \
+    "  gh auth login" \
+    "If it still can't run, this shows where the old copy is: which -a gh"
+elif [ "$gh_runs" = yes ]; then
   if gh auth status --hostname github.com >/dev/null 2>&1; then
     ok "Signed in to GitHub"
   else
