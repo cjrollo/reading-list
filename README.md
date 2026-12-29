@@ -22,6 +22,8 @@ It runs on your own computer, in Docker.
 
 To stop it, run `./scripts/stop.sh`. Your books are kept.
 
+If something doesn't work, see [Troubleshooting](docs/user-guide.md#troubleshooting). For problems with the code, tests or GitHub, see the [developer's version](docs/developer-guide.md#troubleshooting).
+
 ## Documentation
 
 | Read this | To |

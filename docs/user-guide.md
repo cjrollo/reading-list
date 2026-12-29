@@ -32,7 +32,9 @@ A book with a link shows its source as a link on your lists. If other books from
 
 When some of your books lack an author, date, publisher, ISBN, cover or genre, a link under each list says how many. It opens **Missing details**, which lists those books and what each one lacks.
 
-Use it to judge whether your book sources are enough. If many books lack a publisher, ISBN or cover, [add a Google Books key](#add-a-google-books-key) first. Only consider ISBNdb, which is paid, if new books still lack them after that. Sources are asked when you add a book, so a new source doesn't fill in the books you already have.
+Use it to judge whether your book sources are enough. If many books lack a publisher, ISBN or cover, [add a Google Books key](#add-a-google-books-key) first. Only consider ISBNdb, which is paid, if many still lack them after that.
+
+**Look up missing details** looks up those books again by ISBN and fills in only what is empty. It never changes anything you entered. Use it after adding a source.
 
 ## Genres and tags
 
@@ -66,6 +68,9 @@ Open Library doesn't know every publisher or cover. With a key, the app also ask
 4. Restrict the key to the Books API, so that it is of no use for anything else.
 5. In `.env`, put the key after `GOOGLE_BOOKS_API_KEY=`, with no spaces.
 6. Run `./scripts/start.sh`.
+7. Open **Missing details** from the link under your lists, and choose **Look up missing details** to fill in the books you already have.
+
+To make sure it works, see [Check that the Google Books key works](#check-that-the-google-books-key-works).
 
 Keep the key to yourself. `.env` is never sent to GitHub. Don't paste the key into an issue or a chat.
 
@@ -103,12 +108,46 @@ This saves all your lists to a file in the `backups` folder. Copy it somewhere s
 
 This replaces everything on your lists with the backup. It backs up the current lists first, so you can go back.
 
-## If something goes wrong
+## Troubleshooting
+
+Start with the setup check. It finds most problems and gives the command that fixes each one.
+
+```
+cd ~/projects/reading-list
+./scripts/check-setup.sh
+```
 
 | What you see | What to do |
 | --- | --- |
-| The page doesn't open | Run `./scripts/check-setup.sh`, then `./scripts/start.sh` |
+| The page doesn't open | Run the setup check, then `./scripts/start.sh` |
+| "Docker isn't running" or "Cannot connect to the Docker daemon" | Run `docker desktop start` or, if that fails, `open -a Docker`. When Docker is ready, run `./scripts/start.sh`. |
+| "Port is already allocated" or "address already in use" | Another program uses the app's port. [Use another port](#use-another-port); the setup check gives the command. |
 | "The book sources can't be reached right now" | Check your internet connection and try again. Open Library is sometimes down for a while. You can add the book as typed. |
 | "Something went wrong" | Run `docker compose logs api` in the app's folder to see the details |
+| A phone or tablet can't open the app | Check that it is on the same Wi-Fi and that you followed [all the steps](#use-the-app-on-a-phone-or-tablet-at-home). Your Mac's address can change, so look it up again. |
 
 **Never run `docker compose down --volumes`.** It deletes your books.
+
+### Check that the Google Books key works
+
+1. Open **Missing details** at <http://localhost:8080/missing>. "Book sources in use" must include Google Books. If it doesn't, check `GOOGLE_BOOKS_API_KEY=` in `.env` and run `./scripts/start.sh` again.
+2. In the box at the top, search for a book by its ISBN. You don't have to add it. Use an ISBN you haven't searched for before, because the app reuses each answer for 30 days.
+3. See whether Google answered. These commands never show your key.
+
+   ```
+   docker compose exec db psql -P pager=off -U reading_list -c "SELECT key AS lookup, jsonb_array_length(response) AS books, fetched_at FROM lookup_cache WHERE key LIKE 'search:googlebooks:%' ORDER BY fetched_at DESC LIMIT 5"
+   docker compose logs api | grep '"source":"googlebooks"'
+   ```
+
+| Result | Meaning |
+| --- | --- |
+| The first command lists your ISBN | The key works |
+| The second command prints a line with 400 or 403 | Google refused the key. Check that it was copied whole, that the Books API is enabled, and that any restriction on the key allows the Books API. |
+| The second command prints a line with 429 | You have reached Google's limit for now. Try again later. |
+| Neither prints anything | Google doesn't know that book. Try another ISBN. |
+
+### Books still lack details
+
+Sources are asked when you add a book. After adding a key, open **Missing details** and choose **Look up missing details**.
+
+If details are still missing, no source knows them for that edition. Choose the book, open **Edit book details**, and fill them in or choose another edition. A book without an ISBN can't be looked up this way, so add its ISBN first.

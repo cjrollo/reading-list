@@ -102,6 +102,22 @@ git push origin v1.0.0
 
 This builds images for Intel and ARM processors and keeps them as private packages on GitHub. The free plan has limited storage, so delete old versions there from time to time. Nothing is deployed.
 
+## Troubleshooting
+
+| What you see | What to do |
+| --- | --- |
+| `bad CPU type in executable: gh` | That `gh` was built for another kind of processor. Install [Homebrew](https://brew.sh), then run `brew install gh` and `hash -r`. If the error stays, `which -a gh` shows where the old copy is. The setup check gives the exact commands. |
+| GitHub refuses a push | Run `gh auth login`, then `gh auth setup-git` |
+| API tests are skipped | `TEST_DATABASE_URL` isn't set. See [Work on one part](#work-on-one-part), or run `./scripts/test.sh api`. |
+| A browser test fails | Look at the screenshot in `e2e/results`. It also holds a `trace.zip` that you can open at [trace.playwright.dev](https://trace.playwright.dev). |
+| Tests stop halfway without an error | Don't run `./scripts/test.sh` twice at once. When one run ends, it removes the containers of the other. |
+| "Checks" fails on GitHub at the generated files | Run `./scripts/generate.sh` and commit the result |
+| The web app fails its check for code style | Run `npm run format` in `web` |
+
+**Logs:** run `docker compose logs api`, or `web` or `db`. Add `--follow` to watch them. A book source that fails is logged as `book source failed`, with the source and the reason but never the key. For GitHub, open the failed run under [Actions](https://github.com/cjrollo/reading-list/actions).
+
+**A clean start:** `docker compose down --volumes` also deletes every book on your lists. Run `./scripts/backup.sh` first.
+
 ## Before the app moves to a server
 
 - Add a sign-in. Replace the `User` function in `api/cmd/server/main.go`, which today always answers with the one local user.
